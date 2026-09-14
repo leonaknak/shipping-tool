@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Takealot 选品工作台 | 跨境工具箱</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+    color: #fff; padding: 32px 16px 80px;
+  }
+  .container { width: 100%; max-width: 1240px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 18px; }
+  .header .logo { font-size: 42px; margin-bottom: 10px; }
+  .header h1 {
+    font-size: 30px; font-weight: 700; letter-spacing: 2px;
+    background: linear-gradient(90deg, #a78bfa, #60a5fa, #34d399);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .header p { margin-top: 8px; color: rgba(255,255,255,0.5); font-size: 13px; letter-spacing: 1px; }
+  .header .back-link { display: inline-block; margin-top: 14px; color: rgba(255,255,255,0.45); font-size: 13px; text-decoration: none; border: 1px solid rgba(255,255,255,0.15); padding: 6px 16px; border-radius: 20px; transition: all .3s; }
+  .header .back-link:hover { color: #fff; border-color: rgba(255,255,255,0.4); }
+  .steps { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 22px; }
+  .steps span { font-size: 12px; color: rgba(255,255,255,0.55); background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 5px 12px; }
+  .steps b { color: #93c5fd; font-weight: 600; }
+  .card {
+    background: rgba(255,255,255,0.07); backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 20px;
+    padding: 22px 22px; margin-bottom: 18px;
+  }
+  .card h3 { font-size: 17px; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .card .step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; font-size: 13px; font-weight: 700; background: linear-gradient(135deg, #8b5cf6, #3b82f6); color: #fff; flex-shrink: 0; }
+  .card .hint { font-size: 12px; color: rgba(255,255,255,0.4); margin-bottom: 14px; line-height: 1.5; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-grid .full { grid-column: 1 / -1; }
+  .field label { display: block; font-size: 12px; color: rgba(255,255,255,0.6); margin-bottom: 6px; font-weight: 600; letter-spacing: .3px; }
+  .field label .req { color: #f87171; margin-left: 2px; }
+  .field input, .field textarea, .field select {
+    width: 100%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px; padding: 10px 12px; color: #fff; font-size: 14px; font-family: inherit; outline: none; transition: all .2s;
+  }
+  .field textarea { resize: vertical; min-height: 70px; line-height: 1.55; }
+  .field input:focus, .field textarea:focus { border-color: rgba(139,92,246,0.7); background: rgba(255,255,255,0.09); }
+  .field input::placeholder, .field textarea::placeholder { color: rgba(255,255,255,0.28); }
+  .action-bar { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 12px; padding: 11px 22px; font-size: 14px; font-weight: 700; cursor: pointer; color: #fff; font-family: inherit; transition: all .25s; text-decoration: none; }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-primary { background: linear-gradient(135deg, #8b5cf6, #3b82f6); box-shadow: 0 8px 22px rgba(99,102,241,.35); }
+  .btn-green { background: linear-gradient(135deg, #10b981, #34d399); box-shadow: 0 8px 22px rgba(16,185,129,.3); }
+  .btn-blue { background: linear-gradient(135deg, #3b82f6, #22d3ee); box-shadow: 0 8px 22px rgba(34,211,238,.25); }
+  .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); box-shadow: none; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.14); }
+  .btn-sm { padding: 6px 14px; font-size: 12px; border-radius: 9px; }
+  .btn-lg { padding: 13px 26px; font-size: 15px; }
+  .profit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; margin-top: 16px; }
+  .profit-box { background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 14px 16px; }
+  .profit-box .pl { font-size: 12px; color: rgba(255,255,255,0.5); margin-bottom: 6px; }
+  .profit-box .pv { font-size: 20px; font-weight: 800; }
+  .profit-box .pv input { width: 100%; background: transparent; border: none; border-bottom: 1px dashed rgba(255,255,255,0.25); color: #fff; font-size: 20px; font-weight: 800; font-family: inherit; outline: none; }
+  .profit-box.good .pv { color: #6ee7b7; }
+  .profit-box.bad .pv { color: #fca5a5; }
+  .profit-box .pn { font-size: 11px; color: rgba(255,255,255,0.35); margin-top: 4px; }
+  .collapse-head { display: flex; align-items: center; justify-content: space-between; cursor: pointer; margin-top: 18px; padding: 8px 0; border-top: 1px dashed rgba(255,255,255,0.12); }
+  .collapse-head span { font-size: 13px; font-weight: 700; color: #c4b5fd; }
+  .collapse-body { display: none; }
+  .collapse-body.open { display: block; }
+  .param-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 12px; margin-top: 12px; }
+  .param-grid .field input { padding: 8px 10px; }
+  .out-text { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 12px; color: #fff; font-size: 14px; font-family: inherit; outline: none; resize: vertical; line-height: 1.6; }
+  .out-text:focus { border-color: rgba(139,92,246,0.7); }
+  .status-line { display: none; font-size: 12.5px; line-height: 1.7; margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: rgba(0,0,0,0.25); color: rgba(255,255,255,0.75); }
+  .footer-bar { position: sticky; bottom: 0; background: rgba(15,12,41,0.92); backdrop-filter: blur(10px); border-top: 1px solid rgba(255,255,255,0.1); padding: 14px 16px; margin-top: 10px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .danger-text { color: #fca5a5; }
+  .ok-text { color: #6ee7b7; }
+  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+  .modal-mask.show { display: flex; }
+  .modal { background: #1e1b3a; border: 1px solid rgba(255,255,255,0.16); border-radius: 18px; width: 100%; max-width: 640px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 30px 80px rgba(0,0,0,0.6); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 12px; }
+  .modal-head h3 { font-size: 16px; }
+  .modal-close { background: none; border: none; color: rgba(255,255,255,0.5); font-size: 22px; cursor: pointer; }
+  .modal-body { padding: 4px 22px 22px; overflow-y: auto; }
+  .modal-body .field { margin-bottom: 14px; }
+  .modal-body .field label { display: block; font-size: 12px; color: rgba(255,255,255,0.6); margin-bottom: 6px; font-weight: 600; }
+  .modal-body .field input { width: 100%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 10px 12px; color: #fff; font-size: 14px; font-family: inherit; outline: none; }
+  .modal-body .field input:focus { border-color: rgba(139,92,246,0.7); }
+  .tip { font-size: 12px; color: rgba(255,255,255,0.45); margin: 8px 0 14px; line-height: 1.6; }
+  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(20px); background: linear-gradient(135deg, #10b981, #34d399); color: #fff; font-size: 14px; font-weight: 700; padding: 11px 24px; border-radius: 30px; box-shadow: 0 12px 32px rgba(0,0,0,0.45); opacity: 0; pointer-events: none; transition: all .3s; z-index: 200; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .spinner { display: inline-block; width: 13px; height: 13px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .section-gap { margin-top: 6px; }
+  .footer { margin-top: 30px; color: rgba(255,255,255,0.2); font-size: 12px; text-align: center; letter-spacing: 1px; }
+  @media (max-width: 640px) { .header h1 { font-size: 24px; } .form-grid { grid-template-columns: 1fr; } .card { padding: 18px 16px; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="logo">📊</div>
+    <h1>Takealot 选品工作台</h1>
+    <p>PRODUCT RESEARCH WORKBENCH · 翻译 / 测算 / 调研 / 飞书录入</p>
+    <a class="back-link" href="./tools.html">← 返回工具箱</a>
+  </div>
+
+  <div class="steps">
+    <span><b>①</b> 填产品基础</span>
+    <span><b>②</b> 翻译搜索词</span>
+    <span><b>③</b> 利润测算</span>
+    <span><b>④</b> 简单调研</span>
+    <span><b>⑤</b> 录入 / Pass</span>
+  </div>
+
+  <!-- A. 产品基础录入 -->
+  <div class="card">
+    <h3><span class="step-num">1</span> 产品基础信息</h3>
+    <p class="hint">带 <span style="color:#f87171">*</span> 必填。这些信息会贯穿翻译、测算、调研与飞书录入，务必填准</p>
+    <div class="form-grid">
+      <div class="field full"><label>产品名称（中文）<span class="req">*</span></label><input id="f_name" placeholder="例：厨房双槽洗水池 / 儿童自行车 / 淋浴套装"></div>
+      <div class="field full"><label>中文关键词（一行一个，用于翻译与调研）</label><textarea id="f_cn" placeholder="例：&#10;厨房水槽&#10;黑色双槽水池&#10;不锈钢洗菜盆"></textarea></div>
+      <div class="field"><label>长宽高（cm，用×或*分隔）</label><input id="f_dim" placeholder="例：78×43×20"></div>
+      <div class="field"><label>重量（kg）</label><input id="f_weight" placeholder="例：7"></div>
+      <div class="field"><label>售价（ZAR 兰特）</label><input id="f_price" placeholder="例：2199"></div>
+      <div class="field"><label>采购价（¥ 人民币）</label><input id="f_cost" placeholder="例：420"></div>
+      <div class="field full"><label>采购链接</label><input id="f_costlink" placeholder="例：https://detail.1688.com/..."></div>
+      <div class="field full"><label>发布类目（可选，辅助调研）</label><input id="f_cat" placeholder="例：Kitchen & Dining / Plumbing"></div>
+    </div>
+    <div class="action-bar">
+      <button class="btn btn-ghost btn-sm" onclick="clearAll()">🗑 清空全部</button>
+    </div>
+  </div>
+
+  <!-- B. 快速翻译 -->
+  <div class="card">
+    <h3><span class="step-num">2</span> 快速翻译</h3>
+    <p class="hint">把上方中文关键词翻译为 3 个地道的英文搜索词（英式拼写、贴合南非用户），用于 takealot 搜索框与埋词</p>
+    <div class="action-bar">
+      <button class="btn btn-primary btn-lg" id="btn-trans" onclick="doTranslate()">🌐 翻译为 3 个英文搜索词</button>
+      <button class="btn btn-ghost btn-sm" onclick="openCfg()">⚙️ AI / 飞书设置</button>
+    </div>
+    <div class="status-line" id="trans-status"></div>
+    <div class="field section-gap" id="trans-out" style="display:none">
+      <label>英文搜索词（可编辑，每行一个）</label>
+      <textarea id="o_en" class="out-text" rows="3" placeholder="翻译结果将显示在这里"></textarea>
+    </div>
+  </div>
+
+  <!-- C. 利润测算 -->
+  <div class="card">
+    <h3><span class="step-num">3</span> 利润测算</h3>
+    <p class="hint">头程（海运）、尾程（南非本地配送）、平台扣费、广告占比均可在下方「测算参数」中按你的实际逻辑调整；默认值为占位，请按真实费率改</p>
+    <div class="action-bar">
+      <button class="btn btn-blue btn-lg" id="btn-profit" onclick="doProfit()">🧮 测算利润</button>
+    </div>
+    <div class="profit-grid" id="profit-out" style="display:none">
+      <div class="profit-box" id="pb-margin"><div class="pl">毛利率</div><div class="pv"><input id="p_margin" value="0%"></div><div class="pn">售价占比</div></div>
+      <div class="profit-box"><div class="pl">毛利额 (ZAR)</div><div class="pv"><input id="p_profit" value="0"></div><div class="pn">售价−全成本</div></div>
+      <div class="profit-box"><div class="pl">头程费用 (ZAR)</div><div class="pv"><input id="p_head" value="0"></div><div class="pn">海运到仓</div></div>
+      <div class="profit-box"><div class="pl">尾程费用 (ZAR)</div><div class="pv"><input id="p_tail" value="0"></div><div class="pn">本地配送</div></div>
+      <div class="profit-box"><div class="pl">平台扣费 (ZAR)</div><div class="pv"><input id="p_platform" value="0"></div><div class="pn">售价×费率</div></div>
+      <div class="profit-box"><div class="pl">广告费 (ZAR)</div><div class="pv"><input id="p_ad" value="0"></div><div class="pn">售价×占比</div></div>
+    </div>
+
+    <div class="collapse-head" onclick="toggleCollapse('param-body')">
+      <span>⚙️ 测算参数（点击展开/收起）</span><span id="param-caret">▸</span>
+    </div>
+    <div class="collapse-body" id="param-body">
+      <div class="param-grid">
+        <div class="field"><label>汇率 (ZAR / ¥)</label><input id="pp_rate" placeholder="2.6"></div>
+        <div class="field"><label>平台费率 (%)</label><input id="pp_platform" placeholder="12"></div>
+        <div class="field"><label>广告占比 (%)</label><input id="pp_ad" placeholder="5"></div>
+        <div class="field"><label>头程单价 (¥/kg)</label><input id="pp_headrate" placeholder="9"></div>
+        <div class="field"><label>尾程基础费 (¥)</label><input id="pp_tailbase" placeholder="35"></div>
+        <div class="field"><label>尾程单价 (¥/kg)</label><input id="pp_tailrate" placeholder="6"></div>
+      </div>
+      <div class="action-bar" style="margin:12px 0 0">
+        <button class="btn btn-ghost btn-sm" onclick="saveParams()">💾 保存参数</button>
+        <button class="btn btn-ghost btn-sm" onclick="resetParams()">↺ 恢复默认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- D. 简单调研 -->
+  <div class="card">
+    <h3><span class="step-num">4</span> 简单调研</h3>
+    <p class="hint">整理该产品的 TOP 搜索词、南非 Google Trends 趋势、用户场景、按优先级排序的 3 个使用痛点</p>
+    <div class="action-bar">
+      <button class="btn btn-primary btn-lg" id="btn-research" onclick="doResearch()">🔍 简单调研</button>
+    </div>
+    <div class="status-line" id="research-status"></div>
+    <div class="field section-gap" id="research-out" style="display:none">
+      <label>调研结论（可编辑，录入飞书时取最新内容）</label>
+      <textarea id="o_research" class="out-text" rows="12" placeholder="调研结果将显示在这里"></textarea>
+    </div>
+  </div>
+
+  <!-- E. 底部操作栏 -->
+  <div class="footer-bar">
+    <button class="btn btn-green btn-lg" id="btn-save" onclick="submitToFeishu('1-初选')">✅ 录入初选表</button>
+    <button class="btn btn-ghost btn-lg" id="btn-pass" onclick="submitToFeishu('3-pass/暂缓')">⏸ Pass 该产品</button>
+  </div>
+
+  <div class="footer">© 2026 跨境工具箱 · Takealot 选品工作台 · 数据仅存本浏览器</div>
+</div>
+
+<!-- 设置 Modal -->
+<div class="modal-mask" id="cfg-modal">
+  <div class="modal">
+    <div class="modal-head"><h3>⚙️ AI 与飞书设置</h3><button class="modal-close" onclick="closeModal('cfg-modal')">×</button></div>
+    <div class="modal-body">
+      <p class="tip">AI 直连支持任意 OpenAI 兼容接口（DeepSeek 推荐）。Key 仅存本浏览器。飞书代理 URL 填你部署的 Cloudflare Worker 地址，留空则录入时自动降级为「复制内容」。</p>
+      <div class="field"><label>AI 接口 Base URL</label><input id="cfg-base" placeholder="https://api.deepseek.com"></div>
+      <div class="field"><label>API Key</label><input id="cfg-key" type="password" placeholder="sk-…"></div>
+      <div class="field"><label>模型名称</label><input id="cfg-model" placeholder="deepseek-chat"></div>
+      <div class="field"><label>飞书代理 URL（Cloudflare Worker）</label><input id="cfg-proxy" placeholder="https://xxx.workers.dev/"></div>
+      <div class="modal-actions action-bar" style="margin-top:14px">
+        <button class="btn btn-green" onclick="saveCfg()">💾 保存</button>
+        <button class="btn btn-blue" onclick="testApi()">🔌 测试 AI</button>
+        <button class="btn btn-ghost" onclick="closeModal('cfg-modal')">关闭</button>
+      </div>
+      <p class="tip" style="margin-top:14px">常用 AI 接口：<br>DeepSeek：https://api.deepseek.com ＋ deepseek-chat<br>OpenAI：https://api.openai.com ＋ gpt-4o-mini</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 存储 ============ */
+var CFG_KEY = 'tkl_wb_cfg_v1';
+var PARAM_KEY = 'tkl_wb_params_v1';
+var DRAFT_KEY = 'tkl_wb_draft_v1';
+var DEFAULT_PARAMS = { rate: 2.6, platform: 12, ad: 5, headrate: 9, tailbase: 35, tailrate: 6 };
+var generating = false;
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function num(v, d){ var n = parseFloat(v); if (isNaN(n)) return 0; return d===undefined ? n : Math.round(n*Math.pow(10,d))/Math.pow(10,d); }
+function nowStr(){ var d=new Date(); function p(n){return (n<10?'0':'')+n;} return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+
+var toastTimer=null;
+function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove('show');},2400); }
+function copyText(text,msg){ if(!text){toast('内容为空');return;} function fb(){ var ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');toast(msg||'已复制');}catch(e){toast('复制失败，请手动选择');} document.body.removeChild(ta);} if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){toast(msg||'已复制');},fb);} else fb(); }
+
+/* ============ 草稿 ============ */
+var FORM_IDS = ['f_name','f_cn','f_dim','f_weight','f_price','f_cost','f_costlink','f_cat'];
+function saveDraft(){ try{ var o={}; FORM_IDS.forEach(function(id){o[id.replace('f_','')]=$(''+id).value;}); localStorage.setItem(DRAFT_KEY,JSON.stringify(o)); }catch(e){} }
+document.addEventListener('input', function(e){ if(e.target.id&&e.target.id.indexOf('f_')===0) saveDraft(); });
+function restoreDraft(){ try{ var d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'{}'); FORM_IDS.forEach(function(id){ var k=id.replace('f_',''); if(d[k]!==undefined) $(''+id).value=d[k]; }); }catch(e){} }
+
+/* ============ 参数 ============ */
+function loadParams(){ try{ return Object.assign({},DEFAULT_PARAMS,JSON.parse(localStorage.getItem(PARAM_KEY)||'{}')); }catch(e){ return Object.assign({},DEFAULT_PARAMS); } }
+function fillParams(){ var p=loadParams(); $('pp_rate').value=p.rate; $('pp_platform').value=p.platform; $('pp_ad').value=p.ad; $('pp_headrate').value=p.headrate; $('pp_tailbase').value=p.tailbase; $('pp_tailrate').value=p.tailrate; }
+function saveParams(){ localStorage.setItem(PARAM_KEY, JSON.stringify({ rate:num($('pp_rate').value), platform:num($('pp_platform').value), ad:num($('pp_ad').value), headrate:num($('pp_headrate').value), tailbase:num($('pp_tailbase').value), tailrate:num($('pp_tailrate').value) })); toast('参数已保存 ✅'); }
+function resetParams(){ localStorage.removeItem(PARAM_KEY); fillParams(); toast('已恢复默认'); }
+function toggleCollapse(id){ var b=$(id); b.classList.toggle('open'); $('param-caret').textContent = b.classList.contains('open')?'▾':'▸'; }
+
+/* ============ AI 直连 ============ */
+function loadCfg(){ try{ return JSON.parse(localStorage.getItem(CFG_KEY))||{}; }catch(e){ return {}; } }
+function endpointOf(base){ var b=String(base||'').trim().replace(/\/+$/,''); if(!b) return ''; if(/\/chat\/completions$/.test(b)) return b; if(/\/v\d+$/.test(b)) return b+'/chat/completions'; return b+'/v1/chat/completions'; }
+function saveCfg(){ var c={ baseUrl:$('cfg-base').value.trim()||'https://api.deepseek.com', apiKey:$('cfg-key').value.trim(), model:$('cfg-model').value.trim()||'deepseek-chat', proxyUrl:$('cfg-proxy').value.trim() }; if(!c.apiKey){ toast('请填写 API Key'); return; } localStorage.setItem(CFG_KEY,JSON.stringify(c)); toast('设置已保存 ✅'); }
+function openCfg(){ var c=loadCfg(); $('cfg-base').value=c.baseUrl||''; $('cfg-key').value=c.apiKey||''; $('cfg-model').value=c.model||''; $('cfg-proxy').value=c.proxyUrl||''; $('cfg-modal').classList.add('show'); }
+function closeModal(id){ $(id).classList.remove('show'); }
+async function callLLM(prompt){ var c=loadCfg(); if(!c.apiKey){ openCfg(); throw new Error('请先在 ⚙️ 设置里填写 Key'); } var res=await fetch(endpointOf(c.baseUrl),{ method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.apiKey}, body:JSON.stringify({ model:c.model||'deepseek-chat', messages:[{role:'user',content:prompt}], temperature:0.6, stream:false }) }); if(!res.ok){ var t=''; try{t=await res.text();}catch(e){} throw new Error('接口返回 '+res.status+(t?': '+t.slice(0,160):'')); } var data=await res.json(); var text=data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content; if(!text) throw new Error('接口返回内容为空'); return text; }
+function stripFences(t){ t=String(t||'').trim(); t=t.replace(/^```[a-zA-Z]*\s*\n?/,'').replace(/\n?```\s*$/,''); return t.trim(); }
+async function testApi(){ saveCfg(); try{ var r=await callLLM('Reply with the single word: OK'); toast('AI 连接成功 ✅ '+String(r).slice(0,20)); }catch(e){ toast('AI 连接失败：'+String(e.message).slice(0,40)); } }
+
+/* ============ 翻译 ============ */
+async function doTranslate(){ if(generating) return; var cn=$('f_cn').value.trim(); if(!cn){ toast('请先填写中文关键词'); $('f_cn').focus(); return; } generating=true; var btn=$('btn-trans'); btn.disabled=true; btn.innerHTML='<span class="spinner"></span>翻译中…'; setStatus('trans-status','<span class="spinner"></span>正在调用 AI 翻译…'); try{ var prompt=['你是资深的 Takealot（南非最大电商平台）选品与 SEO 专家。', '把下面用户提供的中文关键词 / 产品名，翻译成 3 个地道的英文搜索词，用于 takealot.com 站内搜索框。', '要求：', '1. 采用英式拼写，贴合南非用户（欧美裔与当地中产为主）的搜索习惯；', '2. 3 个词覆盖不同搜索意图：一个宽泛品类词、一个带核心属性的词、一个使用场景/人群词；', '3. 只输出 3 行，每行一个英文搜索词，不要编号、不要解释、不要其他内容。', '', '中文输入：', cn].join('\n'); var text=await callLLM(prompt); var lines=stripFences(text).split('\n').map(function(s){return s.replace(/^[-–—•\d.、)\s]+/,'').trim();}).filter(Boolean).slice(0,3); if(!lines.length) throw new Error('翻译结果为空，请重试'); $('o_en').value=lines.join('\n'); $('trans-out').style.display=''; setStatus('trans-status','<span class="ok-text">✅ 已翻译 '+lines.length+' 个英文搜索词（可编辑）</span>'); toast('翻译完成 ✅'); }catch(e){ setStatus('trans-status','<span class="danger-text">❌ '+esc(e.message)+'</span>'); toast('翻译失败'); } generating=false; btn.disabled=false; btn.textContent='🌐 翻译为 3 个英文搜索词'; }
+function setStatus(id,html){ var el=$(id); el.style.display=''; el.innerHTML=html; }
+
+/* ============ 利润测算 ============ */
+function parseDim(s){ var m=String(s||'').match(/([\d.]+)\s*[×x*]\s*([\d.]+)\s*[×x*]\s*([\d.]+)/i); if(!m) return null; return [parseFloat(m[1]),parseFloat(m[2]),parseFloat(m[3])]; }
+function doProfit(){ var p=loadParams(); var price=num($('f_price').value), cost=num($('f_cost').value), weight=num($('f_weight').value); var dim=parseDim($('f_dim').value); var rate=p.rate, platform=p.platform/100, ad=p.ad/100, headrate=p.headrate, tailbase=p.tailbase, tailrate=p.tailrate;
+  var volWeight = dim ? (dim[0]*dim[1]*dim[2]/6000) : 0;
+  var chargeable = Math.max(weight, volWeight);
+  if(weight===0 && volWeight>0) chargeable=volWeight;
+  if(weight===0 && volWeight===0) chargeable=0;
+  var headZAR = chargeable * headrate * rate;
+  var tailZAR = (tailbase + (weight||chargeable)*tailrate) * rate;
+  var purchaseZAR = cost * rate;
+  var platformFee = price * platform;
+  var adFee = price * ad;
+  var total = purchaseZAR + headZAR + tailZAR + platformFee + adFee;
+  var profit = price - total;
+  var margin = price>0 ? (profit/price*100) : 0;
+  $('p_margin').value = num(margin,1)+'%';
+  $('p_profit').value = num(profit,0);
+  $('p_head').value = num(headZAR,0);
+  $('p_tail').value = num(tailZAR,0);
+  $('p_platform').value = num(platformFee,0);
+  $('p_ad').value = num(adFee,0);
+  $('profit-out').style.display='';
+  var mb=$('pb-margin'); mb.className='profit-box '+(margin>=0?'good':'bad');
+  var detail = '计费重 '+num(chargeable,2)+'kg（实重 '+weight+' / 体积重 '+num(volWeight,2)+'）｜汇率 '+rate+'｜平台费率 '+(platform*100)+'%｜广告 '+(ad*100)+'%';
+  toast(margin>=0 ? ('毛利率 '+num(margin,1)+'%，可行 ✅') : ('毛利率 '+num(margin,1)+'%，偏薄 ⚠️'));
+  setStatus('trans-status',''); $('research-status').style.display='';
+  // 把测算说明放在调研状态栏不太合适，改用 toast 已提示；此处不打扰
+  console.log(detail);
+}
+
+/* ============ 调研 ============ */
+var R_MARKERS = ['【TOP搜索词】','【南非市场趋势】','【用户场景】','【使用痛点】'];
+async function doResearch(){ if(generating) return; var name=$('f_name').value.trim(); if(!name){ toast('请先填写产品名称'); $('f_name').focus(); return; } var cn=$('f_cn').value.trim(); var en=$('o_en').value.trim(); var cat=$('f_cat').value.trim(); generating=true; var btn=$('btn-research'); btn.disabled=true; btn.innerHTML='<span class="spinner"></span>调研中…'; setStatus('research-status','<span class="spinner"></span>正在调用 AI 调研…'); try{
+  var L=[];
+  L.push('你是资深的 Takealot（南非最大电商平台）选品与市场研究专家。');
+  L.push('基于以下产品信息，输出一份简明调研报告，严格按 4 个标签格式原样输出（标签独立成行，标签后直接跟内容，不要编号和解释）：');
+  L.push('【TOP搜索词】');
+  L.push('列出 5-8 个该品类在 takealot.com 上的高频英文搜索词，一行一个');
+  L.push('【南非市场趋势】');
+  L.push('用 2-3 句话说明该品类在南非市场的近期需求特征与 Google Trends 趋势');
+  L.push('【用户场景】');
+  L.push('列出 3-4 个典型使用场景');
+  L.push('【使用痛点】');
+  L.push('列出 3 个用户痛点，按优先级从高到低排序（第 1 条最痛），每条一句话说明为什么痛');
+  L.push('');
+  L.push('【产品名称】'+name);
+  if(cn) L.push('【中文关键词】'+cn);
+  if(en) L.push('【英文搜索词】'+en);
+  if(cat) L.push('【类目】'+cat);
+  var text=await callLLM(L.join('\n'));
+  $('o_research').value=stripFences(text);
+  $('research-out').style.display='';
+  setStatus('research-status','<span class="ok-text">✅ 调研完成（可编辑后录入飞书）</span>');
+  toast('调研完成 ✅');
+}catch(e){ setStatus('research-status','<span class="danger-text">❌ '+esc(e.message)+'</span>'); toast('调研失败'); } generating=false; btn.disabled=false; btn.textContent='🔍 简单调研'; }
+
+/* ============ 组装 + 飞书录入 ============ */
+function collectData(category){
+  return {
+    category: category,
+    productName: $('f_name').value.trim(),
+    cnKeywords: $('f_cn').value.trim(),
+    enSearchTerms: $('o_en').value.trim().split('\n').map(function(s){return s.trim();}).filter(Boolean),
+    dimensions: $('f_dim').value.trim(),
+    weight: $('f_weight').value.trim(),
+    price: $('f_price').value.trim(),
+    purchasePrice: $('f_cost').value.trim(),
+    purchaseLink: $('f_costlink').value.trim(),
+    categoryField: $('f_cat').value.trim(),
+    profit: {
+      marginRate: $('p_margin').value.trim(),
+      profitAmount: $('p_profit').value.trim(),
+      headCost: $('p_head').value.trim(),
+      tailCost: $('p_tail').value.trim(),
+      platformFee: $('p_platform').value.trim(),
+      adFee: $('p_ad').value.trim()
+    },
+    research: $('o_research').value.trim(),
+    time: nowStr()
+  };
+}
+function buildClipboard(d){
+  var lines=[];
+  lines.push('分类：'+d.category);
+  lines.push('产品名称：'+d.productName);
+  lines.push('中文关键词：'+d.cnKeywords.replace(/\n/g,' / '));
+  lines.push('英文搜索词：'+(d.enSearchTerms.join(' / ')||'—'));
+  lines.push('尺寸(cm)：'+d.dimensions);
+  lines.push('重量(kg)：'+d.weight);
+  lines.push('售价(ZAR)：'+d.price);
+  lines.push('采购价(¥)：'+d.purchasePrice);
+  lines.push('采购链接：'+d.purchaseLink);
+  lines.push('类目：'+d.categoryField);
+  lines.push('毛利率：'+d.profit.marginRate);
+  lines.push('毛利额(ZAR)：'+d.profit.profitAmount);
+  lines.push('头程(ZAR)：'+d.profit.headCost);
+  lines.push('尾程(ZAR)：'+d.profit.tailCost);
+  lines.push('平台扣费(ZAR)：'+d.profit.platformFee);
+  lines.push('广告费(ZAR)：'+d.profit.adFee);
+  lines.push('调研结论：'+(d.research||'—'));
+  lines.push('录入时间：'+d.time);
+  return lines.join('\n');
+}
+async function submitToFeishu(category){
+  if(!$('f_name').value.trim()){ toast('请先填写产品名称'); $('f_name').focus(); return; }
+  var d=collectData(category);
+  var clip=buildClipboard(d);
+  var cfg=loadCfg();
+  if(!cfg.proxyUrl){
+    copyText(clip, (category==='1-初选'?'已复制初选内容':'已复制 Pass 内容')+'（未配置飞书代理，请粘贴到飞书）');
+    clearAll(true);
+    return;
+  }
+  var btn = category==='1-初选' ? $('btn-save') : $('btn-pass');
+  btn.disabled=true; var old=btn.textContent; btn.innerHTML='<span class="spinner"></span>写入中…';
+  try{
+    var res=await fetch(cfg.proxyUrl, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(d) });
+    var r=await res.json().catch(function(){return {};});
+    if(!res.ok || !r.ok) throw new Error((r.error||('HTTP '+res.status)));
+    toast('已写入飞书 ✅（'+category+'）'); copyText(clip,'已复制同份内容备用'); clearAll(true);
+  }catch(e){
+    copyText(clip,(category==='1-初选'?'初选':'Pass')+'写入失败，已复制内容请手动粘贴：'+String(e.message).slice(0,30));
+    toast('飞书写入失败，已复制备用');
+  }
+  btn.disabled=false; btn.textContent=old;
+}
+function clearAll(silent){
+  FORM_IDS.forEach(function(id){ $(''+id).value=''; });
+  $('o_en').value=''; $('trans-out').style.display='none';
+  $('o_research').value=''; $('research-out').style.display='none';
+  ['p_margin','p_profit','p_head','p_tail','p_platform','p_ad'].forEach(function(id){ $(id).value = id==='p_margin'?'0%':'0'; });
+  $('profit-out').style.display='none';
+  $('trans-status').style.display='none'; $('research-status').style.display='none';
+  localStorage.removeItem(DRAFT_KEY);
+  if(!silent) toast('已清空，可录入下一条');
+}
+
+/* ============ 初始化 ============ */
+fillParams();
+restoreDraft();
+</script>
+</body>
+</html>

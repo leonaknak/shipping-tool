@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Takealot 上架加速器 | 跨境工具箱</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+    color: #fff;
+    padding: 32px 16px 64px;
+  }
+  .container { width: 100%; max-width: 1240px; margin: 0 auto; }
+
+  /* ===== Header ===== */
+  .header { text-align: center; margin-bottom: 24px; }
+  .header .logo { font-size: 42px; margin-bottom: 10px; }
+  .header h1 {
+    font-size: 30px; font-weight: 700; letter-spacing: 2px;
+    background: linear-gradient(90deg, #a78bfa, #60a5fa, #34d399);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .header p { margin-top: 8px; color: rgba(255,255,255,0.5); font-size: 13px; letter-spacing: 1px; }
+  .header .back-link { display: inline-block; margin-top: 14px; color: rgba(255,255,255,0.45); font-size: 13px; text-decoration: none; border: 1px solid rgba(255,255,255,0.15); padding: 6px 16px; border-radius: 20px; transition: all .3s; }
+  .header .back-link:hover { color: #fff; border-color: rgba(255,255,255,0.4); }
+
+  /* ===== Steps bar ===== */
+  .steps { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 20px; }
+  .steps span { font-size: 12px; color: rgba(255,255,255,0.55); background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 5px 12px; }
+  .steps b { color: #93c5fd; font-weight: 600; }
+
+  /* ===== Tabs ===== */
+  .tabs { display: flex; gap: 10px; justify-content: center; margin-bottom: 22px; }
+  .tab-btn {
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.7);
+    border-radius: 14px; padding: 10px 26px; font-size: 15px; font-weight: 600; cursor: pointer; transition: all .25s;
+    font-family: inherit;
+  }
+  .tab-btn.active { background: linear-gradient(135deg, rgba(139,92,246,0.45), rgba(59,130,246,0.35)); border-color: rgba(139,92,246,0.6); color: #fff; box-shadow: 0 8px 24px rgba(99,102,241,0.25); }
+  .tab-btn .badge { display: inline-block; background: rgba(52,211,153,0.25); color: #6ee7b7; border-radius: 10px; font-size: 11px; padding: 1px 8px; margin-left: 6px; }
+
+  /* ===== 双栏工作区 ===== */
+  .workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .col-right { position: sticky; top: 16px; }
+  @media (max-width: 980px) {
+    .workspace { grid-template-columns: 1fr; }
+    .col-right { position: static; }
+  }
+
+  /* ===== Card ===== */
+  .card {
+    background: rgba(255,255,255,0.07);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    padding: 24px 22px;
+    margin-bottom: 20px;
+  }
+  .card h3 { font-size: 17px; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .card .step-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 50%; font-size: 13px; font-weight: 700;
+    background: linear-gradient(135deg, #8b5cf6, #3b82f6); color: #fff; flex-shrink: 0;
+  }
+  .card .hint { font-size: 12px; color: rgba(255,255,255,0.4); margin-bottom: 16px; line-height: 1.5; }
+
+  /* ===== Form ===== */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-grid .full { grid-column: 1 / -1; }
+  .field label { display: block; font-size: 12px; color: rgba(255,255,255,0.6); margin-bottom: 6px; font-weight: 600; letter-spacing: 0.3px; }
+  .field label .req { color: #f87171; margin-left: 2px; }
+  .field input, .field textarea, .field select {
+    width: 100%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px; padding: 10px 12px; color: #fff; font-size: 14px; font-family: inherit;
+    outline: none; transition: all .2s;
+  }
+  .field textarea { resize: vertical; min-height: 74px; line-height: 1.55; }
+  .field input:focus, .field textarea:focus { border-color: rgba(139,92,246,0.7); background: rgba(255,255,255,0.09); }
+  .field input::placeholder, .field textarea::placeholder { color: rgba(255,255,255,0.28); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { font-size: 12px; padding: 3px 10px; border-radius: 12px; background: rgba(96,165,250,0.15); color: #93c5fd; border: 1px solid rgba(96,165,250,0.25); word-break: break-all; }
+  .chip.ok { background: rgba(52,211,153,0.12); color: #6ee7b7; border-color: rgba(52,211,153,0.3); }
+  .chip.bad { background: rgba(248,113,113,0.12); color: #fca5a5; border-color: rgba(248,113,113,0.3); }
+
+  /* ===== Buttons ===== */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: none; border-radius: 12px; padding: 11px 22px; font-size: 14px; font-weight: 700;
+    cursor: pointer; color: #fff; font-family: inherit; transition: all .25s; text-decoration: none;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary { background: linear-gradient(135deg, #8b5cf6, #3b82f6); box-shadow: 0 8px 22px rgba(99,102,241,0.35); }
+  .btn-green { background: linear-gradient(135deg, #10b981, #34d399); box-shadow: 0 8px 22px rgba(16,185,129,0.3); }
+  .btn-blue { background: linear-gradient(135deg, #3b82f6, #22d3ee); box-shadow: 0 8px 22px rgba(34,211,238,0.25); }
+  .btn-ghost { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); box-shadow: none; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.14); }
+  .btn-danger-ghost { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.35); color: #fca5a5; box-shadow: none; }
+  .btn-sm { padding: 6px 14px; font-size: 12px; border-radius: 9px; }
+  .btn-lg { padding: 13px 26px; font-size: 15px; width: 100%; }
+  .action-bar { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 16px 0 4px; }
+  .action-bar.column { flex-direction: column; }
+
+  .status-line { display: none; font-size: 12.5px; line-height: 1.7; margin: 12px 0 4px; padding: 10px 14px; border-radius: 10px; background: rgba(0,0,0,0.25); color: rgba(255,255,255,0.75); }
+
+  /* ===== Output fields ===== */
+  .out-field { margin-bottom: 18px; }
+  .out-field .field-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+  .out-field .field-title { font-size: 13px; font-weight: 700; color: #c4b5fd; letter-spacing: 0.5px; }
+  .counter { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 10px; }
+  .counter.ok { color: #6ee7b7; background: rgba(52,211,153,0.12); }
+  .counter.warn { color: #fcd34d; background: rgba(251,191,36,0.12); }
+  .counter.over { color: #fca5a5; background: rgba(248,113,113,0.15); }
+  .out-field textarea {
+    width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px; padding: 10px 12px; color: #fff; font-size: 14px; font-family: inherit;
+    outline: none; resize: vertical; line-height: 1.6;
+  }
+  .out-field textarea:focus { border-color: rgba(139,92,246,0.7); }
+  .field-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .preview {
+    margin-top: 10px; background: rgba(0,0,0,0.25); border: 1px dashed rgba(255,255,255,0.15);
+    border-radius: 10px; padding: 14px 16px; font-size: 14px; line-height: 1.7; color: rgba(255,255,255,0.85);
+  }
+  .preview h4 { font-size: 12px; color: rgba(255,255,255,0.4); margin-bottom: 8px; font-weight: 600; letter-spacing: 1px; }
+  .preview ul { list-style: none; }
+  .preview li { padding-left: 4px; margin: 3px 0; }
+  .preview li::before { content: '•'; color: #6ee7b7; margin-right: 8px; font-weight: 700; }
+  .preview strong { color: #93c5fd; }
+  .preview p { margin: 6px 0; }
+
+  .panel { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 14px 16px; margin-top: 18px; }
+  .panel-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; letter-spacing: 0.5px; }
+  .panel-note { font-size: 12px; color: rgba(255,255,255,0.45); margin-top: 8px; line-height: 1.5; }
+  .danger-text { color: #fca5a5; }
+
+  .save-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 22px; }
+  .save-bar input { flex: 1; min-width: 200px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 10px 12px; color: #fff; font-size: 13px; font-family: inherit; outline: none; }
+
+  /* ===== Library ===== */
+  .lib-toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; align-items: center; }
+  .lib-toolbar input { flex: 1; min-width: 180px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 10px 14px; color: #fff; font-size: 14px; font-family: inherit; outline: none; }
+  .lib-toolbar input:focus { border-color: rgba(139,92,246,0.7); }
+  .record-card {
+    background: rgba(255,255,255,0.07); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px; padding: 18px 20px; margin-bottom: 14px; transition: all .25s;
+  }
+  .record-card:hover { border-color: rgba(139,92,246,0.5); }
+  .record-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .rec-id { font-size: 13px; font-weight: 800; background: linear-gradient(135deg, rgba(139,92,246,0.35), rgba(59,130,246,0.3)); border: 1px solid rgba(139,92,246,0.5); border-radius: 8px; padding: 3px 10px; color: #c4b5fd; letter-spacing: 0.5px; }
+  .rec-name { font-size: 16px; font-weight: 700; }
+  .rec-meta { font-size: 12px; color: rgba(255,255,255,0.45); line-height: 1.7; }
+  .rec-meta b { color: rgba(255,255,255,0.7); font-weight: 600; }
+  .record-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+  .version-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .v-tab { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); color: rgba(255,255,255,0.65); border-radius: 10px; padding: 6px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all .2s; }
+  .v-tab.active { background: linear-gradient(135deg, rgba(16,185,129,0.4), rgba(52,211,153,0.3)); border-color: rgba(52,211,153,0.55); color: #d1fae5; }
+
+  .comp-list { font-size: 13px; line-height: 2; }
+  .comp-list a { color: #93c5fd; text-decoration: none; word-break: break-all; }
+  .comp-list a:hover { text-decoration: underline; }
+
+  /* ===== Modal ===== */
+  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+  .modal-mask.show { display: flex; }
+  .modal {
+    background: #1e1b3a; border: 1px solid rgba(255,255,255,0.16); border-radius: 18px;
+    width: 100%; max-width: 680px; max-height: 85vh; display: flex; flex-direction: column;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 12px; }
+  .modal-head h3 { font-size: 16px; }
+  .modal-close { background: none; border: none; color: rgba(255,255,255,0.5); font-size: 22px; cursor: pointer; padding: 0 4px; }
+  .modal-body { padding: 4px 22px 22px; overflow-y: auto; }
+  .modal-body textarea {
+    width: 100%; min-height: 320px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px; padding: 12px; color: #d1fae5; font-size: 12.5px; font-family: 'Consolas', 'Monaco', monospace;
+    line-height: 1.6; outline: none; resize: vertical; white-space: pre-wrap;
+  }
+  .modal-body .tip { font-size: 12px; color: rgba(255,255,255,0.45); margin: 10px 0 12px; line-height: 1.6; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .modal-body .field { margin-bottom: 14px; }
+  .modal-body .field label { display: block; font-size: 12px; color: rgba(255,255,255,0.6); margin-bottom: 6px; font-weight: 600; }
+  .modal-body .field input { width: 100%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 10px 12px; color: #fff; font-size: 14px; font-family: inherit; outline: none; }
+  .modal-body .field input:focus { border-color: rgba(139,92,246,0.7); }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: linear-gradient(135deg, #10b981, #34d399); color: #fff; font-size: 14px; font-weight: 700;
+    padding: 11px 24px; border-radius: 30px; box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    opacity: 0; pointer-events: none; transition: all .3s; z-index: 200; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .empty { text-align: center; color: rgba(255,255,255,0.35); padding: 50px 20px; font-size: 14px; line-height: 2; }
+  .section-gap { margin-top: 26px; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .back-btn { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15); color: rgba(255,255,255,0.7); border-radius: 10px; padding: 7px 16px; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .back-btn:hover { color: #fff; border-color: rgba(255,255,255,0.4); }
+
+  .footer { margin-top: 40px; color: rgba(255,255,255,0.2); font-size: 12px; text-align: center; letter-spacing: 1px; }
+
+  .spinner { display: inline-block; width: 13px; height: 13px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 640px) {
+    .header h1 { font-size: 24px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .card { padding: 18px 16px; }
+    .steps span { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="logo">🚀</div>
+    <h1>Takealot 上架加速器</h1>
+    <p>TKL LISTING ACCELERATOR · 左侧填资料 · 右侧直接出稿</p>
+    <a class="back-link" href="./tools.html">← 返回工具箱</a>
+  </div>
+
+  <div class="steps">
+    <span><b>①</b> 左侧填产品资料</span>
+    <span><b>②</b> 右侧一键生成</span>
+    <span><b>③</b> 校验微调</span>
+    <span><b>④</b> 存档 / 随时调用</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-new" onclick="switchTab('new')">➕ 新建上架</button>
+    <button class="tab-btn" id="tab-lib" onclick="switchTab('lib')">📚 记录库<span class="badge" id="lib-count">0</span></button>
+  </div>
+
+  <!-- ============ 新建上架 ============ -->
+  <section id="view-new">
+    <div class="workspace">
+
+      <!-- ===== 左栏：输入 ===== -->
+      <div class="col-left">
+
+        <div class="card">
+          <h3><span class="step-num">1</span> 产品基础信息</h3>
+          <p class="hint">带 <span style="color:#f87171">*</span> 为必填，其余尽量填全，出稿质量取决于资料完整度</p>
+          <div class="form-grid">
+            <div class="field full"><label>产品名称（中文）<span class="req">*</span></label><input id="f_name" placeholder="例：电视柜 / 淋花套装 / 儿童自行车"></div>
+            <div class="field"><label>售价（ZAR 兰特）</label><input id="f_price" placeholder="例：R 2 199"></div>
+            <div class="field"><label>重量</label><input id="f_weight" placeholder="例：18kg"></div>
+            <div class="field"><label>产品尺寸（cm）</label><input id="f_size" placeholder="例：120×30×45"></div>
+            <div class="field"><label>包装尺寸（cm）</label><input id="f_psize" placeholder="例：125×35×12"></div>
+            <div class="field full"><label>主要参数（一行一条）</label><textarea id="f_params" placeholder="例：&#10;材质：E0级实木颗粒板&#10;承重：50kg&#10;层数：3层"></textarea></div>
+            <div class="field full"><label>卖点（一行一条）</label><textarea id="f_points" placeholder="例：&#10;免工具快速安装&#10;防刮防水表面"></textarea></div>
+            <div class="field full"><label>差异化点（和竞品比强在哪）</label><textarea id="f_diff" placeholder="例：铰链用加厚不锈钢，竞品多为普通铁件"></textarea></div>
+            <div class="field full"><label>主配件明细（盒内有什么的中文底稿）</label><textarea id="f_acc" placeholder="例：&#10;柜体×1&#10;螺丝包×1&#10;说明书×1"></textarea></div>
+            <div class="field full"><label>注意事项（使用方法 / 安装方法等）</label><textarea id="f_notes" placeholder="例：安装时两人协作；避免阳光直射"></textarea></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3><span class="step-num">2</span> 使用场景与人群</h3>
+          <div class="form-grid section-gap">
+            <div class="field"><label>使用场景</label><input id="f_scenario" placeholder="例：客厅 / 卧室 / 家庭储物"></div>
+            <div class="field"><label>目标人群</label><input id="f_audience" placeholder="例：25-45岁家庭用户、租房人群"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3><span class="step-num">3</span> 搜索关键词</h3>
+          <p class="hint">一行一个，或用逗号分隔。生成后会自动检查埋词覆盖率</p>
+          <div class="field">
+            <textarea id="f_keywords" rows="5" placeholder="例：&#10;tv stand&#10;tv cabinet, living room furniture&#10;entertainment unit" oninput="renderKeywordChips()"></textarea>
+            <div class="chips" id="kw-chips"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3><span class="step-num">4</span> 发布类目与竞品</h3>
+          <p class="hint">竞品 ID 或链接一行一个，随记录存档方便以后调用。纯 ID 也会生成 Takealot 搜索链接</p>
+          <div class="form-grid section-gap">
+            <div class="field full"><label>发布类目</label><input id="f_category" placeholder="例：Furniture / TV & Entertainment Units"></div>
+            <div class="field full"><label>竞品 ID 或链接（建议 5 个）</label><textarea id="f_competitors" rows="5" placeholder="例：&#10;https://www.takealot.com/xxx/PLID1234&#10;PLID5678&#10;540983201" oninput="renderCompPreview()"></textarea>
+            <div class="comp-list" id="comp-preview"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 右栏：生成与输出 ===== -->
+      <div class="col-right">
+
+        <div class="card">
+          <h3><span class="step-num">5</span> 生成上架内容</h3>
+          <p class="hint">直连模式需先在 ⚙️ API 设置里填 Key（仅存本浏览器）。没配 Key 也能用「指令模式」复制给任意 AI</p>
+          <div class="action-bar column">
+            <button class="btn btn-primary btn-lg" id="btn-direct" onclick="generateDirect()">⚡ AI 直连生成</button>
+            <button class="btn btn-ghost btn-lg" onclick="openPromptModal()">🤖 指令模式（复制给 AI）</button>
+            <button class="btn btn-ghost btn-sm" onclick="openCfgModal()">⚙️ API 设置</button>
+          </div>
+          <div class="status-line" id="direct-status"></div>
+        </div>
+
+        <div class="card">
+          <h3><span class="step-num">6</span> AI 原始输出（备用粘贴区）</h3>
+          <p class="hint">直连生成后这里会显示原始返回；手动模式下把 AI 回复粘贴到这里，点解析</p>
+          <div class="field">
+            <textarea id="ai-output" rows="8" placeholder="把 AI 生成的完整内容粘贴到这里…" style="font-size:13px"></textarea>
+          </div>
+          <div class="action-bar" style="margin:12px 0 0">
+            <button class="btn btn-green" onclick="parseAndShow()">📥 解析并生成上架内容</button>
+          </div>
+        </div>
+
+        <div class="card" id="result-card" style="display:none">
+          <h3><span class="step-num">7</span> 上架内容（可手动微调）</h3>
+          <p class="hint">字符数实时校验：标题 ≤75、副标题 ≤110。确认无误后保存为记录，自动编号 TKL-xxx</p>
+          <div id="out-fields"></div>
+
+          <div class="panel" id="kw-coverage-panel" style="display:none">
+            <div class="panel-title">🔍 关键词埋词检查</div>
+            <div class="chips" id="kw-coverage"></div>
+            <p class="panel-note" id="kw-coverage-note"></p>
+          </div>
+
+          <div class="panel" id="sensitive-panel" style="display:none">
+            <div class="panel-title">⚠️ 敏感词 / 风险词扫描（软提示，请人工复核）</div>
+            <div id="sensitive-result"></div>
+          </div>
+
+          <div class="save-bar">
+            <input id="save-note" placeholder="版本备注（可选，例：初版 / 调整标题埋词）">
+            <button class="btn btn-green" onclick="saveNewRecord()">💾 保存为记录</button>
+            <button class="btn btn-blue btn-sm" onclick="copyAllOutput()">📋 复制全部</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 记录库 ============ -->
+  <section id="view-lib" style="display:none">
+
+    <div id="lib-list">
+      <div class="lib-toolbar">
+        <input id="lib-search" placeholder="🔍 搜索编号 / 产品名 / 类目 / 关键词…" oninput="renderLibrary()">
+        <button class="btn btn-ghost btn-sm" onclick="exportJSON()">⬇ 导出备份</button>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('import-file').click()">⬆ 导入备份</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJSON(this)">
+      </div>
+      <div id="lib-records"></div>
+    </div>
+
+    <div id="record-detail" style="display:none"></div>
+  </section>
+
+  <div class="footer">© 2026 跨境工具箱 · Takealot 上架加速器 · 数据仅存本浏览器，请定期导出备份</div>
+</div>
+
+<!-- Prompt Modal -->
+<div class="modal-mask" id="prompt-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>🤖 AI 指令（复制后发给 AI）</h3>
+      <button class="modal-close" onclick="closeModal('prompt-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="tip">已把平台规则、字符限制、埋词要求、南非合规红线全部写进指令。复制后粘贴给 WorkBuddy / ChatGPT 等 AI，把 AI 的完整回复再粘贴回工具解析。</p>
+      <textarea id="modal-text" readonly></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-primary" onclick="copyModal()">📋 复制指令</button>
+        <button class="btn btn-ghost" onclick="closeModal('prompt-modal')">关闭</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- API Config Modal -->
+<div class="modal-mask" id="cfg-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>⚙️ AI 直连设置</h3>
+      <button class="modal-close" onclick="closeModal('cfg-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="tip">支持任意 OpenAI 兼容接口：DeepSeek（推荐，便宜）、OpenAI、Moonshot、SiliconFlow 等。Key 只存在本浏览器 localStorage，不会上传到任何服务器（除你填的 AI 接口本身）。</p>
+      <div class="field">
+        <label>接口地址 Base URL</label>
+        <input id="cfg-base" placeholder="https://api.deepseek.com">
+      </div>
+      <div class="field">
+        <label>API Key</label>
+        <input id="cfg-key" type="password" placeholder="sk-…">
+      </div>
+      <div class="field">
+        <label>模型名称</label>
+        <input id="cfg-model" placeholder="deepseek-chat">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-green" onclick="saveCfgFromModal()">💾 保存</button>
+        <button class="btn btn-blue" onclick="testApi()">🔌 测试连接</button>
+        <button class="btn btn-ghost" onclick="closeModal('cfg-modal')">关闭</button>
+      </div>
+      <p class="tip" style="margin-top:14px">常用接口：<br>DeepSeek：https://api.deepseek.com ＋ deepseek-chat<br>OpenAI：https://api.openai.com ＋ gpt-4o-mini<br>Moonshot：https://api.moonshot.cn ＋ moonshot-v1-8k<br>SiliconFlow：https://api.siliconflow.cn ＋ deepseek-ai/DeepSeek-V3</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 状态与存储 ================= */
+var LS_KEY = 'tkl_accel_records_v1';
+var DRAFT_KEY = 'tkl_accel_draft_v1';
+var CFG_KEY = 'tkl_accel_api_cfg_v1';
+var store = { records: [] };
+var currentContent = null;
+var currentRecordId = null;
+var currentVersionIdx = 0;
+var generating = false;
+
+function loadStore() {
+  try { var s = localStorage.getItem(LS_KEY); if (s) store = JSON.parse(s); } catch(e) { store = { records: [] }; }
+}
+function saveStore() { localStorage.setItem(LS_KEY, JSON.stringify(store)); updateLibCount(); }
+function loadCfg() {
+  try { return JSON.parse(localStorage.getItem(CFG_KEY)) || {}; } catch(e) { return {}; }
+}
+
+/* ================= 工具函数 ================= */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function charLen(s) { return Array.from(String(s || '').trim()).length; }
+function nowStr() { var d = new Date(); function p(n){return (n<10?'0':'')+n;} return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+
+var toastTimer = null;
+function toast(msg) {
+  var t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+function copyText(text, msg) {
+  if (!text) { toast('内容为空'); return; }
+  function fallback() {
+    var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+    ta.select(); try { document.execCommand('copy'); toast(msg || '已复制'); } catch(e) { toast('复制失败，请手动选择'); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ toast(msg || '已复制'); }, fallback);
+  } else fallback();
+}
+
+/* ================= 表单：读取 / 草稿 ================= */
+var FORM_IDS = ['f_name','f_price','f_weight','f_size','f_psize','f_params','f_points','f_diff','f_acc','f_notes','f_scenario','f_audience','f_keywords','f_category','f_competitors'];
+
+function readForm() {
+  return {
+    name: $('f_name').value.trim(),
+    price: $('f_price').value.trim(),
+    weight: $('f_weight').value.trim(),
+    size: $('f_size').value.trim(),
+    psize: $('f_psize').value.trim(),
+    params: $('f_params').value.trim(),
+    points: $('f_points').value.trim(),
+    diff: $('f_diff').value.trim(),
+    acc: $('f_acc').value.trim(),
+    notes: $('f_notes').value.trim(),
+    scenario: $('f_scenario').value.trim(),
+    audience: $('f_audience').value.trim(),
+    keywords: parseKeywords($('f_keywords').value),
+    category: $('f_category').value.trim(),
+    competitors: parseCompetitors($('f_competitors').value)
+  };
+}
+function saveDraft() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(readForm())); } catch(e){} }
+function clearDraft(silent) {
+  if (!silent && !confirm('确定清空整个表单？')) return;
+  FORM_IDS.forEach(function(id){ $(id).value = ''; });
+  localStorage.removeItem(DRAFT_KEY);
+  renderKeywordChips(); renderCompPreview();
+  $('result-card').style.display = 'none';
+  toast('已清空');
+}
+document.addEventListener('input', function(e){ if (e.target.id && e.target.id.indexOf('f_') === 0) saveDraft(); });
+
+function parseKeywords(text) {
+  return String(text || '').split(/[\n,，;；]+/).map(function(s){ return s.trim(); }).filter(Boolean);
+}
+function parseCompetitors(text) {
+  return String(text || '').split(/\n+/).map(function(s){ return s.trim(); }).filter(Boolean);
+}
+function renderKeywordChips() {
+  var kws = parseKeywords($('f_keywords').value);
+  var box = $('kw-chips');
+  box.innerHTML = kws.length
+    ? '<span class="chip ok">共 ' + kws.length + ' 个关键词</span>' + kws.map(function(k){ return '<span class="chip">' + esc(k) + '</span>'; }).join('')
+    : '';
+}
+function compLink(c) {
+  if (/^https?:\/\//i.test(c)) return { url: c, text: c };
+  return { url: 'https://www.takealot.com/search?q=' + encodeURIComponent(c), text: c };
+}
+function renderCompPreview() {
+  var comps = parseCompetitors($('f_competitors').value);
+  var box = $('comp-preview');
+  if (!comps.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '共 ' + comps.length + ' 个竞品：' + comps.map(function(c){
+    var l = compLink(c);
+    return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.text) + '</a>';
+  }).join(' · ');
+}
+
+/* ================= 指令生成 ================= */
+function buildPrompt(inputs) {
+  var L = [];
+  L.push('你是资深的 Takealot（南非最大电商平台）运营专家。请根据我提供的产品资料，输出一套可直接上架 takealot.com 的英文产品文案。');
+  L.push('');
+  L.push('一、平台背景与规则');
+  L.push('1. Takealot 的运营逻辑与早期亚马逊相似，平台较初级原始，文案直接、清晰、信息密度高效果最好；');
+  L.push('2. 严禁使用平台禁止的敏感词与南非法律禁止的词汇和宣传，包括但不限于：');
+  L.push('   - 绝对化用语：guaranteed、100% satisfaction、SA\'s No.1、best price、cheapest、top rated 等；');
+  L.push('   - 医疗/功效宣称：cure、treat、heal、FDA approved、clinically proven 等（非药品不可暗示治疗功效）；');
+  L.push('   - 促销用语：free shipping、discount、on sale、money back 等；');
+  L.push('   - 联系方式与外链：电话、邮箱、网址、社交媒体账号；');
+  L.push('   - 涉及种族、政治等南非敏感词汇。');
+  L.push('3. 语言为地道英文，采用英式拼写（如 colour、organise），贴合南非用户（欧美裔与当地中产为主）的阅读习惯；');
+  L.push('4. 我提供的搜索关键词必须自然埋入文案（标题、副标题、卖点优先覆盖），提高搜索曝光，不得生硬堆砌，需通顺自然；');
+  L.push('5. 排版按手机端浏览优化：短段落、要点分行、重点前置；');
+  L.push('6. 可参考我提供的竞品的优点（文案结构、卖点排序、关键词布局），取长补短，但不得抄袭原文。');
+  L.push('');
+  L.push('二、输出格式（共 5 项，严格按以下标签格式原样输出，标签独立成行，标签行后直接跟内容，不要加序号或解释）');
+  L.push('【产品标题】');
+  L.push('≤75字符（含空格）。包含产品最重要的属性与核心关键词，让客户在 takealot.com 搜索时能找到本产品。');
+  L.push('【产品副标题】');
+  L.push('≤110字符。关于本产品的简要支持信息，补充标题未覆盖的卖点/规格。');
+  L.push('【变体名称】');
+  L.push('如有变体，逐行列出每个变体名称；无变体则单独一行写：无');
+  L.push('【主要卖点】');
+  L.push('重要产品信息：功能、规格、特色点等。使用短段落 + 连字符列表，可用 ✔ ✅ 📦 🔧 等符号图标与加粗，适配手机浏览；所有变体共用同一文案，勿包含变体信息。');
+  L.push('【盒子里有什么】');
+  L.push('客户将收到的所有部件/内容清单，逐行列出（含说明书等），如适用注明数量。');
+  L.push('');
+  L.push('三、产品资料');
+  L.push('产品名称（中文）：' + inputs.name);
+  if (inputs.price) L.push('售价：' + inputs.price);
+  if (inputs.weight) L.push('重量：' + inputs.weight);
+  if (inputs.size) L.push('产品尺寸：' + inputs.size);
+  if (inputs.psize) L.push('包装尺寸：' + inputs.psize);
+  if (inputs.params) L.push('主要参数：\n' + inputs.params);
+  if (inputs.points) L.push('卖点：\n' + inputs.points);
+  if (inputs.diff) L.push('差异化点：\n' + inputs.diff);
+  if (inputs.acc) L.push('主配件明细：\n' + inputs.acc);
+  if (inputs.notes) L.push('注意事项（使用方法、安装方法等）：\n' + inputs.notes);
+  if (inputs.scenario) L.push('使用场景：' + inputs.scenario);
+  if (inputs.audience) L.push('目标人群：' + inputs.audience);
+  L.push('搜索关键词（必须自然埋入文案）：' + (inputs.keywords.length ? inputs.keywords.join(', ') : '（未提供，请按产品特征自行补充）'));
+  if (inputs.category) L.push('发布类目：' + inputs.category);
+  if (inputs.competitors.length) {
+    L.push('竞品 ID/链接（学习参考，取长补短，勿抄袭）：');
+    inputs.competitors.forEach(function(c){ L.push('- ' + c); });
+  }
+  L.push('');
+  L.push('四、输出前自查');
+  L.push('① 关键词是否已自然覆盖；② 标题 ≤75 字符、副标题 ≤110 字符；③ 无敏感词与违规宣传；④ 无变体信息混入卖点和盒内清单。');
+  return L.join('\n');
+}
+
+function buildOptimizePrompt(rec, v, note) {
+  var L = [];
+  L.push('你是资深的 Takealot（南非最大电商平台）运营专家。以下是一款产品已上架的英文文案，请按我的优化要求进行二次优化。');
+  L.push('');
+  L.push('【规则】与首次撰写相同：');
+  L.push('1. 严禁平台敏感词与南非法律禁止的词汇宣传（绝对化用语、医疗功效、促销用语、外链联系方式、种族政治敏感词）；');
+  L.push('2. 英式拼写，贴合南非用户（欧美裔与当地中产）习惯；');
+  L.push('3. 关键词自然埋入，排版适配手机浏览，卖点/盒内清单可用符号与加粗；');
+  L.push('4. 输出仍严格按 5 个标签格式：【产品标题】≤75字符 /【产品副标题】≤110字符 /【变体名称】（无则写：无）/【主要卖点】/【盒子里有什么】，只输出这 5 项。');
+  L.push('');
+  L.push('【产品资料】');
+  L.push('产品名称（中文）：' + rec.inputs.name);
+  if (rec.inputs.category) L.push('发布类目：' + rec.inputs.category);
+  if (rec.inputs.keywords.length) L.push('搜索关键词：' + rec.inputs.keywords.join(', '));
+  if (rec.inputs.params) L.push('主要参数：\n' + rec.inputs.params);
+  if (rec.inputs.points) L.push('卖点：\n' + rec.inputs.points);
+  if (rec.inputs.diff) L.push('差异化点：\n' + rec.inputs.diff);
+  if (rec.inputs.acc) L.push('主配件明细：\n' + rec.inputs.acc);
+  L.push('');
+  L.push('【当前文案】');
+  L.push('【产品标题】\n' + v.content.title);
+  L.push('【产品副标题】\n' + v.content.subtitle);
+  L.push('【变体名称】\n' + (v.content.variants.length ? v.content.variants.join('\n') : '无'));
+  L.push('【主要卖点】\n' + v.content.sellingPoints);
+  L.push('【盒子里有什么】\n' + v.content.boxContents);
+  L.push('');
+  L.push('【优化要求】\n' + (note || '请整体提升文案质量：强化标题埋词与卖点说服力，优化排版可读性，确保合规。'));
+  return L.join('\n');
+}
+
+function openPromptModal(promptText) {
+  var inputs = readForm();
+  if (!inputs.name) { toast('请先填写产品名称'); $('f_name').focus(); return; }
+  $('modal-text').value = promptText || buildPrompt(inputs);
+  $('prompt-modal').classList.add('show');
+}
+function openOptimizeModal() {
+  var rec = getRecord(currentRecordId); if (!rec) return;
+  var note = $('opt-note') ? $('opt-note').value.trim() : '';
+  var v = rec.versions[currentVersionIdx];
+  $('modal-text').value = buildOptimizePrompt(rec, v, note);
+  $('prompt-modal').classList.add('show');
+}
+function closeModal(id) { $(id).classList.remove('show'); }
+function copyModal() { copyText($('modal-text').value, '指令已复制，去发给 AI 吧'); }
+
+/* ================= AI 直连 ================= */
+function endpointOf(base) {
+  var b = String(base || '').trim().replace(/\/+$/, '');
+  if (!b) return '';
+  if (/\/chat\/completions$/.test(b)) return b;
+  if (/\/v\d+$/.test(b)) return b + '/chat/completions';
+  return b + '/v1/chat/completions';
+}
+function openCfgModal() {
+  var cfg = loadCfg();
+  $('cfg-base').value = cfg.baseUrl || '';
+  $('cfg-key').value = cfg.apiKey || '';
+  $('cfg-model').value = cfg.model || '';
+  $('cfg-modal').classList.add('show');
+}
+function saveCfgFromModal() {
+  var cfg = {
+    baseUrl: $('cfg-base').value.trim() || 'https://api.deepseek.com',
+    apiKey: $('cfg-key').value.trim(),
+    model: $('cfg-model').value.trim() || 'deepseek-chat'
+  };
+  if (!cfg.apiKey) { toast('请填写 API Key'); return; }
+  localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  toast('设置已保存 ✅');
+}
+async function callLLM(prompt) {
+  var cfg = loadCfg();
+  if (!cfg.apiKey) { openCfgModal(); throw new Error('请先在 ⚙️ API 设置里填写 Key'); }
+  var url = endpointOf(cfg.baseUrl);
+  var res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.apiKey },
+    body: JSON.stringify({
+      model: cfg.model || 'deepseek-chat',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.6,
+      stream: false
+    })
+  });
+  if (!res.ok) {
+    var t = ''; try { t = await res.text(); } catch(e){}
+    throw new Error('接口返回 HTTP ' + res.status + (t ? '：' + t.slice(0, 180) : ''));
+  }
+  var data = await res.json();
+  var text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  if (!text) throw new Error('接口返回内容为空');
+  return text;
+}
+function stripFences(t) {
+  t = String(t || '').trim();
+  t = t.replace(/^```[a-zA-Z]*\s*\n?/, '').replace(/\n?```\s*$/, '');
+  return t.trim();
+}
+function setDirectStatus(html) {
+  var el = $('direct-status');
+  el.style.display = '';
+  el.innerHTML = html;
+}
+async function generateDirect() {
+  if (generating) return;
+  var inputs = readForm();
+  if (!inputs.name) { toast('请先填写产品名称'); $('f_name').focus(); return; }
+  generating = true;
+  var btn = $('btn-direct');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>AI 生成中…';
+  setDirectStatus('<span class="spinner"></span>正在调用 AI，通常 10-60 秒，请勿关闭页面…');
+  var t0 = Date.now();
+  try {
+    var text = await callLLM(buildPrompt(inputs));
+    var c = parseAIOutput(stripFences(text));
+    if (c.missing.length === MARKERS.length) throw new Error('AI 返回缺少标签（可能被模型截断或格式跑偏），请重试，或改用指令模式');
+    currentContent = c;
+    renderOutFields(c);
+    $('result-card').style.display = '';
+    $('ai-output').value = text;
+    refreshChecks();
+    setDirectStatus('<span style="color:#6ee7b7">✅ 生成完成，用时 ' + Math.round((Date.now() - t0) / 1000) + ' 秒。原始返回已存入下方粘贴区，需要重解析时可点「解析」</span>');
+    toast('生成完成 ✅');
+    $('result-card').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) {
+    setDirectStatus('<span class="danger-text">❌ ' + esc(e.message) + '</span><br><span style="color:rgba(255,255,255,0.5)">可检查 ⚙️ 设置（Key/地址/模型），或改用「指令模式」复制给 AI 手动粘贴。</span>');
+    toast('生成失败');
+  }
+  generating = false;
+  btn.disabled = false; btn.textContent = '⚡ AI 直连生成';
+}
+async function testApi() {
+  saveCfgFromModal();
+  try {
+    var text = await callLLM('Reply with the single word: OK');
+    toast('连接成功 ✅ 返回：' + String(text).slice(0, 20));
+  } catch (e) {
+    toast('连接失败：' + String(e.message).slice(0, 40));
+  }
+}
+async function optimizeDirect() {
+  if (generating) return;
+  var rec = getRecord(currentRecordId); if (!rec) return;
+  var v = rec.versions[currentVersionIdx];
+  var note = $('opt-note') ? $('opt-note').value.trim() : '';
+  generating = true;
+  var btn = $('btn-opt-direct');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>AI 优化中…';
+  try {
+    var text = await callLLM(buildOptimizePrompt(rec, v, note));
+    $('opt-output').value = text;
+    saveNewVersion();
+  } catch (e) {
+    toast('生成失败：' + String(e.message).slice(0, 60));
+  }
+  generating = false;
+  btn.disabled = false; btn.textContent = '⚡ AI 直接优化';
+}
+
+/* ================= 解析 AI 输出 ================= */
+var MARKERS = ['【产品标题】','【产品副标题】','【变体名称】','【主要卖点】','【盒子里有什么】'];
+
+function parseAIOutput(text) {
+  text = String(text || '').trim();
+  var result = { title:'', subtitle:'', variants:[], sellingPoints:'', boxContents:'', missing:[] };
+  var positions = [];
+  MARKERS.forEach(function(m){
+    var idx = text.indexOf(m);
+    if (idx === -1) { result.missing.push(m); positions.push(null); }
+    else positions.push(idx);
+  });
+  if (result.missing.length === MARKERS.length) return result;
+  MARKERS.forEach(function(m, i){
+    if (positions[i] === null) return;
+    var start = positions[i] + m.length;
+    var nextPos = text.length;
+    for (var j = 0; j < MARKERS.length; j++) {
+      var p = positions[j];
+      if (p !== null && p > positions[i] && p < nextPos) nextPos = p;
+    }
+    var seg = text.substring(start, nextPos).trim();
+    if (i === 0) result.title = seg;
+    else if (i === 1) result.subtitle = seg;
+    else if (i === 2) {
+      result.variants = seg.split('\n').map(function(line){
+        return line.replace(/^[\s]*[-–—•*·]+\s*/, '').replace(/^\d+[.、)]\s*/, '').trim();
+      }).filter(function(line){ return line && line !== '无'; });
+    }
+    else if (i === 3) result.sellingPoints = seg;
+    else result.boxContents = seg;
+  });
+  return result;
+}
+
+function parseAndShow() {
+  var text = $('ai-output').value;
+  if (!text.trim()) { toast('请先粘贴 AI 输出内容'); return; }
+  var c = parseAIOutput(stripFences(text));
+  if (c.missing.length === MARKERS.length) {
+    toast('未识别到标签，请确认粘贴了完整的 AI 输出');
+    return;
+  }
+  currentContent = c;
+  $('result-card').style.display = '';
+  renderOutFields(c);
+  if (c.missing.length) toast('已解析，但缺少：' + c.missing.join(' ') + '，可手动补填');
+  else toast('解析完成 ✅');
+  $('result-card').scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderOutFields(c) {
+  var html = '';
+  html += outField('产品标题（≤75）', 'o_title', c.title, 75, 1);
+  html += outField('产品副标题（≤110）', 'o_subtitle', c.subtitle, 110, 1);
+  html += outField('变体名称（一行一个，无则留空）', 'o_variants', c.variants.join('\n'), 0, 4);
+  html += outField('主要卖点', 'o_points', c.sellingPoints, 0, 6);
+  html += outField('盒子里有什么', 'o_box', c.boxContents, 0, 4);
+  $('out-fields').innerHTML = html;
+  bindCounters('o_');
+  refreshChecks();
+}
+
+function outField(title, id, val, limit, rows) {
+  var counterHtml = limit ? '<span class="counter" id="' + id + '_counter"></span>' : '';
+  var prefix = id.indexOf('d_') === 0 ? "'d_'" : "'o_'";
+  return '<div class="out-field">' +
+    '<div class="field-head"><span class="field-title">' + title + '</span>' + counterHtml +
+    '<button class="btn btn-ghost btn-sm" onclick="copyField(\'' + id + '\')">复制</button></div>' +
+    '<textarea id="' + id + '" rows="' + rows + '" oninput="bindCounters(' + prefix + ');' + (id.indexOf('d_') === 0 ? '' : 'refreshChecks();') + '">' + esc(val) + '</textarea>' +
+    (limit === 0 && id.indexOf('variants') === -1 ? '<div class="preview" id="' + id + '_preview"></div>' : '') +
+    '</div>';
+}
+
+function bindCounters(prefix) {
+  prefix = prefix || 'o_';
+  [[prefix + 'title',75],[prefix + 'subtitle',110]].forEach(function(pair){
+    var el = $(pair[0] + '_counter'); if (!el) return;
+    var n = charLen($(pair[0]).value);
+    el.textContent = n + ' / ' + pair[1];
+    el.className = 'counter ' + (n > pair[1] ? 'over' : (n > pair[1] * 0.9 ? 'warn' : 'ok'));
+  });
+  renderPreview(prefix + 'points'); renderPreview(prefix + 'box');
+}
+
+function renderPreview(id) {
+  var el = $(id + '_preview'); if (!el) return;
+  var raw = $(id).value;
+  var html = '<h4>预览（手机端效果）</h4>';
+  var lines = raw.split('\n');
+  var paras = [];
+  lines.forEach(function(line){
+    var t = line.trim();
+    if (/^[-–—•*·]+\s+/.test(t)) { paras.push({ li: t.replace(/^[-–—•*·]+\s+/, '') }); }
+    else if (t) paras.push({ p: t });
+  });
+  var buf = [];
+  var inList = false;
+  paras.forEach(function(x){
+    if (x.li) {
+      if (!inList) { buf.push('<ul>'); inList = true; }
+      buf.push('<li>' + mdLite(x.li) + '</li>');
+    } else {
+      if (inList) { buf.push('</ul>'); inList = false; }
+      buf.push('<p>' + mdLite(x.p) + '</p>');
+    }
+  });
+  if (inList) buf.push('</ul>');
+  el.innerHTML = html + (buf.length ? buf.join('') : '<p style="opacity:.4">（空）</p>');
+}
+function mdLite(s) {
+  return esc(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+}
+
+/* 关键词埋词检查 + 敏感词扫描 */
+var SENSITIVE = ['guaranteed','guarantee','best price','cheapest','top rated','free shipping','money back','no.1','number one',"sa's #1",'fda approved','fda','clinically proven','doctor recommended','cure','cures','treat','treats','heal','heals','100% satisfied','discount','on sale','sale','http://','https://','www.','.com','.co.za','@','whatsapp','kaffir','award winning','world famous','miracle'];
+
+function refreshChecks() {
+  var o = getOutputText(); if (!o) return;
+  var kws = parseKeywords($('f_keywords').value);
+  if (kws.length) {
+    var all = (o.title + ' ' + o.subtitle + ' ' + o.points + ' ' + o.box).toLowerCase();
+    var hit = 0;
+    var chipsHtml = kws.map(function(k){
+      var found = all.indexOf(k.toLowerCase()) !== -1;
+      if (found) hit++;
+      return '<span class="chip ' + (found ? 'ok' : 'bad') + '">' + (found ? '✓ ' : '✗ ') + esc(k) + '</span>';
+    }).join('');
+    $('kw-coverage-panel').style.display = '';
+    $('kw-coverage').innerHTML = chipsHtml;
+    $('kw-coverage-note').innerHTML = '已埋入 <b>' + hit + ' / ' + kws.length + '</b> 个关键词' + (hit === kws.length ? '，全覆盖 ✅' : '，未覆盖的可手动加入或重新生成');
+  }
+  var hits = [];
+  SENSITIVE.forEach(function(w){
+    var re = new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+') + '', 'i');
+    if (re.test(o.title)) hits.push(w);
+    if (re.test(o.subtitle)) hits.push(w);
+    if (re.test(o.points)) hits.push(w);
+    if (re.test(o.box)) hits.push(w);
+  });
+  hits = hits.filter(function(w,i){ return hits.indexOf(w) === i; });
+  $('sensitive-panel').style.display = '';
+  $('sensitive-result').innerHTML = hits.length
+    ? '<p class="danger-text">发现 ' + hits.length + ' 个风险词：' + hits.map(esc).join('、') + '</p><p class="panel-note">软提示仅供参考（可能误报，如材质名/品牌名），上架前请人工确认。</p>'
+    : '<p style="color:#6ee7b7">未发现明显风险词 ✅</p>';
+}
+
+function getOutputText() {
+  if ($('result-card').style.display === 'none') return null;
+  return { title: $('o_title').value, subtitle: $('o_subtitle').value, points: $('o_points').value, box: $('o_box').value };
+}
+function copyField(id) { copyText($(id).value, '已复制'); }
+function collectOutput(prefix) {
+  prefix = prefix || 'o_';
+  return {
+    title: $(prefix + 'title').value.trim(),
+    subtitle: $(prefix + 'subtitle').value.trim(),
+    variants: $(prefix + 'variants').value.split('\n').map(function(s){ return s.trim(); }).filter(Boolean),
+    sellingPoints: $(prefix + 'points').value.trim(),
+    boxContents: $(prefix + 'box').value.trim()
+  };
+}
+function copyAllOutput() {
+  var c = collectOutput();
+  var text = 'Title:\n' + c.title + '\n\nSubtitle:\n' + c.subtitle + '\n\nVariants:\n' + (c.variants.length ? c.variants.join('\n') : 'None') + '\n\nKey Features:\n' + c.sellingPoints + '\n\nWhat\'s in the Box:\n' + c.boxContents;
+  copyText(text, '全部上架内容已复制');
+}
+
+/* ================= 记录管理 ================= */
+function nextRecordId() {
+  var max = 0;
+  store.records.forEach(function(r){
+    var m = /^TKL-(\d+)$/.exec(r.id);
+    if (m) max = Math.max(max, parseInt(m[1], 10));
+  });
+  return 'TKL-' + ('000' + (max + 1)).slice(-3);
+}
+function getRecord(id) {
+  for (var i = 0; i < store.records.length; i++) if (store.records[i].id === id) return store.records[i];
+  return null;
+}
+function saveNewRecord() {
+  var c = collectOutput();
+  if (!c.title && !c.sellingPoints) { toast('内容为空，先解析或填写上架内容'); return; }
+  var inputs = readForm();
+  var rec = {
+    id: nextRecordId(),
+    createdAt: nowStr(), updatedAt: nowStr(),
+    inputs: inputs,
+    versions: [{ v: 1, time: nowStr(), note: $('save-note') ? ($('save-note').value.trim() || '初版') : '初版', content: c }]
+  };
+  store.records.unshift(rec);
+  saveStore();
+  toast('已保存为 ' + rec.id + ' ✅');
+  if ($('save-note')) $('save-note').value = '';
+  clearDraft(true);
+  $('ai-output').value = '';
+  $('result-card').style.display = 'none';
+  $('direct-status').style.display = 'none';
+}
+
+function updateLibCount() { $('lib-count').textContent = store.records.length; }
+
+function switchTab(which) {
+  var isNew = which === 'new';
+  $('view-new').style.display = isNew ? '' : 'none';
+  $('view-lib').style.display = isNew ? 'none' : '';
+  $('tab-new').classList.toggle('active', isNew);
+  $('tab-lib').classList.toggle('active', !isNew);
+  if (!isNew) { showLibList(); renderLibrary(); }
+}
+
+/* ---- 记录列表 ---- */
+function showLibList() { $('lib-list').style.display = ''; $('record-detail').style.display = 'none'; }
+function renderLibrary() {
+  var q = ($('lib-search').value || '').toLowerCase();
+  var list = store.records.filter(function(r){
+    if (!q) return true;
+    var hay = (r.id + ' ' + r.inputs.name + ' ' + r.inputs.category + ' ' + r.inputs.keywords.join(' ')).toLowerCase();
+    return hay.indexOf(q) !== -1;
+  });
+  var box = $('lib-records');
+  if (!store.records.length) { box.innerHTML = '<div class="empty">还没有记录 📭<br>去「新建上架」生成第一条吧</div>'; return; }
+  if (!list.length) { box.innerHTML = '<div class="empty">没有匹配的记录</div>'; return; }
+  box.innerHTML = list.map(function(r){
+    var v = r.versions[r.versions.length - 1];
+    return '<div class="record-card">' +
+      '<div class="record-head"><span class="rec-id">' + esc(r.id) + '</span><span class="rec-name">' + esc(r.inputs.name || '未命名') + '</span></div>' +
+      '<div class="rec-meta">类目：<b>' + esc(r.inputs.category || '—') + '</b> ｜ 售价：<b>' + esc(r.inputs.price || '—') + '</b> ｜ 竞品：<b>' + r.inputs.competitors.length + '</b> 个 ｜ 版本：<b>v' + v.v + '</b> ｜ 更新：' + esc(r.updatedAt) + '</div>' +
+      '<div class="rec-meta">标题：' + esc(v.content.title || '—') + '</div>' +
+      '<div class="record-actions">' +
+        '<button class="btn btn-blue btn-sm" onclick="openRecord(\'' + r.id + '\')">📖 查看详情</button>' +
+        '<button class="btn btn-ghost btn-sm" onclick="quickCopyAll(\'' + r.id + '\')">📋 复制全部</button>' +
+        '<button class="btn btn-ghost btn-sm" onclick="copyCompetitors(\'' + r.id + '\')">🏷 复制竞品</button>' +
+        '<button class="btn btn-danger-ghost btn-sm" onclick="deleteRecord(\'' + r.id + '\')">删除</button>' +
+      '</div></div>';
+  }).join('');
+}
+function quickCopyAll(id) {
+  var r = getRecord(id); if (!r) return;
+  var v = r.versions[r.versions.length - 1]; var c = v.content;
+  copyText('Title:\n' + c.title + '\n\nSubtitle:\n' + c.subtitle + '\n\nVariants:\n' + (c.variants.length ? c.variants.join('\n') : 'None') + '\n\nKey Features:\n' + c.sellingPoints + '\n\nWhat\'s in the Box:\n' + c.boxContents, r.id + ' 上架内容已复制');
+}
+function copyCompetitors(id) {
+  var r = getRecord(id); if (!r) return;
+  copyText(r.inputs.competitors.join('\n'), '竞品 ID 已复制');
+}
+function deleteRecord(id) {
+  if (!confirm('确定删除 ' + id + '？该记录所有版本都会删除，不可恢复。')) return;
+  store.records = store.records.filter(function(r){ return r.id !== id; });
+  saveStore(); renderLibrary(); toast('已删除');
+}
+
+/* ---- 记录详情 ---- */
+function openRecord(id) {
+  var r = getRecord(id); if (!r) return;
+  currentRecordId = id; currentVersionIdx = r.versions.length - 1;
+  renderRecordDetail();
+  $('lib-list').style.display = 'none';
+  $('record-detail').style.display = '';
+  window.scrollTo(0, 0);
+}
+function renderRecordDetail() {
+  var r = getRecord(currentRecordId); if (!r) return;
+  var v = r.versions[currentVersionIdx];
+  var c = v.content;
+  var kws = r.inputs.keywords;
+  var all = (c.title + ' ' + c.subtitle + ' ' + c.sellingPoints + ' ' + c.boxContents).toLowerCase();
+  var hit = 0;
+  var kwChips = kws.map(function(k){ var f = all.indexOf(k.toLowerCase()) !== -1; if (f) hit++; return '<span class="chip ' + (f?'ok':'bad') + '">' + (f?'✓ ':'✗ ') + esc(k) + '</span>'; }).join('');
+  var compHtml = r.inputs.competitors.length ? r.inputs.competitors.map(function(cp){
+    var l = compLink(cp);
+    return '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.text) + '</a> <button class="btn btn-ghost btn-sm" onclick="copyText(\'' + esc(cp).replace(/'/g,"\\'") + '\', \'ID已复制\')">复制</button>';
+  }).join('<br>') : '—';
+
+  var html = '';
+  html += '<div class="flex-between"><button class="back-btn" onclick="showLibList();renderLibrary()">← 返回记录库</button><span class="rec-id">' + esc(r.id) + '</span></div>';
+
+  html += '<div class="card"><h3>' + esc(r.inputs.name || '未命名') + '</h3>' +
+    '<p class="rec-meta">创建：' + esc(r.createdAt) + ' ｜ 更新：' + esc(r.updatedAt) + '</p>' +
+    '<div class="rec-meta" style="margin-top:10px">类目：<b>' + esc(r.inputs.category || '—') + '</b> ｜ 售价：<b>' + esc(r.inputs.price || '—') + '</b> ｜ 重量：<b>' + esc(r.inputs.weight || '—') + '</b> ｜ 产品尺寸：<b>' + esc(r.inputs.size || '—') + '</b> ｜ 包装尺寸：<b>' + esc(r.inputs.psize || '—') + '</b></div>' +
+    '<div class="panel" style="margin-top:14px"><div class="panel-title">🏷 竞品参考（' + r.inputs.competitors.length + ' 个）</div><div class="comp-list">' + compHtml + '</div></div></div>';
+
+  html += '<div class="card"><h3>版本历史</h3><div class="version-tabs">' +
+    r.versions.map(function(vv, i){
+      return '<button class="v-tab ' + (i === currentVersionIdx ? 'active' : '') + '" onclick="currentVersionIdx=' + i + ';renderRecordDetail()">v' + vv.v + '</button>';
+    }).join('') + '</div>' +
+    '<p class="hint">当前 v' + v.v + ' ｜ ' + esc(v.time) + ' ｜ 备注：' + esc(v.note || '—') + '</p></div>';
+
+  html += '<div class="card"><h3>上架内容（v' + v.v + '）</h3><div id="out-fields-d"></div>' +
+    '<div class="panel"><div class="panel-title">🔍 关键词埋词检查（' + hit + '/' + kws.length + '）</div><div class="chips">' + (kwChips || '<span class="chip">无关键词记录</span>') + '</div></div>' +
+    '<div class="save-bar"><button class="btn btn-green" onclick="saveVersionEdit()">💾 保存修改（v' + v.v + '）</button>' +
+    '<button class="btn btn-blue btn-sm" onclick="quickCopyAll(\'' + r.id + '\')">📋 复制全部</button></div></div>';
+
+  html += '<div class="card"><h3>🔁 二次优化</h3>' +
+    '<p class="hint">写清楚要改什么 → AI 直接优化（或复制指令发给 AI）→ 结果自动保存为新版本</p>' +
+    '<div class="field"><label>优化要求</label><textarea id="opt-note" rows="2" placeholder="例：标题把尺寸埋进去；卖点第2条改成材质优势；副标题突出免安装"></textarea></div>' +
+    '<div class="action-bar" style="margin:14px 0"><button class="btn btn-primary" id="btn-opt-direct" onclick="optimizeDirect()">⚡ AI 直接优化</button><button class="btn btn-ghost" onclick="openOptimizeModal()">🤖 指令模式</button></div>' +
+    '<div class="field"><label>手动模式：粘贴 AI 优化结果</label><textarea id="opt-output" rows="6" placeholder="粘贴 AI 返回的完整内容…" style="font-size:13px"></textarea></div>' +
+    '<div class="action-bar" style="margin:14px 0 0"><button class="btn btn-green" onclick="saveNewVersion()">📥 解析并保存为新版本</button></div></div>';
+
+  html += '<div class="action-bar"><button class="btn btn-danger-ghost" onclick="deleteRecord(\'' + r.id + '\')">🗑 删除整条记录</button></div>';
+
+  $('record-detail').innerHTML = html;
+
+  var c2 = v.content;
+  $('out-fields-d').innerHTML =
+    outField('产品标题（≤75）', 'd_title', c2.title, 75, 1) +
+    outField('产品副标题（≤110）', 'd_subtitle', c2.subtitle, 110, 1) +
+    outField('变体名称（一行一个，无则留空）', 'd_variants', c2.variants.join('\n'), 0, 4) +
+    outField('主要卖点', 'd_points', c2.sellingPoints, 0, 6) +
+    outField('盒子里有什么', 'd_box', c2.boxContents, 0, 4);
+  bindCounters('d_');
+}
+function saveVersionEdit() {
+  var r = getRecord(currentRecordId); if (!r) return;
+  var v = r.versions[currentVersionIdx];
+  v.content = collectOutput('d_');
+  r.updatedAt = nowStr();
+  saveStore();
+  toast(r.id + ' v' + v.v + ' 修改已保存 ✅');
+}
+function saveNewVersion() {
+  var r = getRecord(currentRecordId); if (!r) return;
+  var text = $('opt-output').value;
+  if (!text.trim()) { toast('请先粘贴 AI 优化结果'); return; }
+  var c = parseAIOutput(stripFences(text));
+  if (c.missing.length === MARKERS.length) { toast('未识别到标签，请粘贴完整的 AI 输出'); return; }
+  var nv = { v: r.versions.length + 1, time: nowStr(), note: $('opt-note').value.trim() || '二次优化', content: c };
+  r.versions.push(nv);
+  r.updatedAt = nowStr();
+  currentVersionIdx = r.versions.length - 1;
+  saveStore(); renderRecordDetail();
+  toast('已保存为新版本 v' + nv.v + ' ✅');
+}
+
+/* ================= 导出 / 导入 ================= */
+function exportJSON() {
+  if (!store.records.length) { toast('暂无记录可导出'); return; }
+  var d = new Date();
+  function p(n){ return (n<10?'0':'')+n; }
+  var fname = 'tkl-accelerator-backup-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '.json';
+  var blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = fname; a.click();
+  URL.revokeObjectURL(a.href);
+  toast('已导出 ' + store.records.length + ' 条记录');
+}
+function importJSON(input) {
+  var file = input.files[0]; if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function() {
+    try {
+      var data = JSON.parse(reader.result);
+      if (!data.records) throw new Error('format');
+      var added = 0, replaced = 0;
+      data.records.forEach(function(r){
+        var existing = getRecord(r.id);
+        if (existing) { store.records = store.records.filter(function(x){ return x.id !== r.id; }); replaced++; }
+        else added++;
+        store.records.push(r);
+      });
+      saveStore(); renderLibrary();
+      toast('导入完成：新增 ' + added + ' 条，覆盖 ' + replaced + ' 条');
+    } catch(e) { toast('文件格式不正确'); }
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+/* ================= 初始化 ================= */
+loadStore();
+updateLibCount();
+(function restoreDraft() {
+  try {
+    var d = localStorage.getItem(DRAFT_KEY);
+    if (d) {
+      var fd = JSON.parse(d);
+      FORM_IDS.forEach(function(id){
+        var key = id.replace('f_','');
+        if (fd[key] !== undefined) $(id).value = Array.isArray(fd[key]) ? fd[key].join('\n') : fd[key];
+      });
+      renderKeywordChips(); renderCompPreview();
+    }
+  } catch(e) {}
+})();
+</script>
+</body>
+</html>

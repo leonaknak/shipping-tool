@@ -102,7 +102,7 @@
   <div class="header">
     <div class="logo">📊</div>
     <h1>Takealot 选品工作台</h1>
-    <p>PRODUCT RESEARCH WORKBENCH · 翻译 / 测算 / 调研 / 飞书录入</p>
+    <p>PRODUCT RESEARCH WORKBENCH · 翻译 / 测算 / 调研 / 本地记录</p>
     <a class="back-link" href="./tools.html">← 返回工具箱</a>
   </div>
 
@@ -117,7 +117,7 @@
   <!-- A. 产品基础录入 -->
   <div class="card">
     <h3><span class="step-num">1</span> 产品基础信息</h3>
-    <p class="hint">带 <span style="color:#f87171">*</span> 必填。这些信息会贯穿翻译、测算、调研与飞书录入，务必填准</p>
+    <p class="hint">带 <span style="color:#f87171">*</span> 必填。这些信息会贯穿翻译、测算、调研与本地保存，务必填准</p>
     <div class="form-grid">
       <div class="field full"><label>产品名称（中文）<span class="req">*</span></label><input id="f_name" placeholder="例：厨房双槽洗水池 / 儿童自行车 / 淋浴套装"></div>
       <div class="field full"><label>中文关键词（一行一个，用于翻译与调研）</label><textarea id="f_cn" placeholder="例：&#10;厨房水槽&#10;黑色双槽水池&#10;不锈钢洗菜盆"></textarea></div>
@@ -139,7 +139,7 @@
     <p class="hint">把上方中文关键词翻译为 3 个地道的英文搜索词（英式拼写、贴合南非用户），用于 takealot 搜索框与埋词</p>
     <div class="action-bar">
       <button class="btn btn-primary btn-lg" id="btn-trans" onclick="doTranslate()">🌐 翻译为 3 个英文搜索词</button>
-      <button class="btn btn-ghost btn-sm" onclick="openCfg()">⚙️ AI / 飞书设置</button>
+      <button class="btn btn-ghost btn-sm" onclick="openCfg()">⚙️ AI 设置</button>
     </div>
     <div class="status-line" id="trans-status"></div>
     <div class="field section-gap" id="trans-out" style="display:none">
@@ -192,15 +192,16 @@
     </div>
     <div class="status-line" id="research-status"></div>
     <div class="field section-gap" id="research-out" style="display:none">
-      <label>调研结论（可编辑，录入飞书时取最新内容）</label>
+      <label>调研结论（可编辑，保存时取最新内容）</label>
       <textarea id="o_research" class="out-text" rows="12" placeholder="调研结果将显示在这里"></textarea>
     </div>
   </div>
 
   <!-- E. 底部操作栏 -->
   <div class="footer-bar">
-    <button class="btn btn-green btn-lg" id="btn-save" onclick="submitToFeishu('1-初选')">✅ 录入初选表</button>
-    <button class="btn btn-ghost btn-lg" id="btn-pass" onclick="submitToFeishu('3-pass/暂缓')">⏸ Pass 该产品</button>
+    <button class="btn btn-green btn-lg" id="btn-save" onclick="saveRecord('1-初选')">✅ 保存为初选</button>
+    <button class="btn btn-ghost btn-lg" id="btn-pass" onclick="saveRecord('3-pass/暂缓')">⏸ 保存为 Pass/暂缓</button>
+    <button class="btn btn-blue btn-lg" onclick="openRecords()">📋 查看本地记录</button>
   </div>
 
   <div class="footer">© 2026 跨境工具箱 · Takealot 选品工作台 · 数据仅存本浏览器</div>
@@ -209,19 +210,33 @@
 <!-- 设置 Modal -->
 <div class="modal-mask" id="cfg-modal">
   <div class="modal">
-    <div class="modal-head"><h3>⚙️ AI 与飞书设置</h3><button class="modal-close" onclick="closeModal('cfg-modal')">×</button></div>
+    <div class="modal-head"><h3>⚙️ AI 设置</h3><button class="modal-close" onclick="closeModal('cfg-modal')">×</button></div>
     <div class="modal-body">
-      <p class="tip">AI 直连支持任意 OpenAI 兼容接口（DeepSeek 推荐）。Key 仅存本浏览器。飞书代理 URL 填你部署的 Cloudflare Worker 地址，留空则录入时自动降级为「复制内容」。</p>
+      <p class="tip">AI 直连支持任意 OpenAI 兼容接口（DeepSeek 推荐）。API Key 仅保存在本浏览器，不会上传。</p>
       <div class="field"><label>AI 接口 Base URL</label><input id="cfg-base" placeholder="https://api.deepseek.com"></div>
       <div class="field"><label>API Key</label><input id="cfg-key" type="password" placeholder="sk-…"></div>
       <div class="field"><label>模型名称</label><input id="cfg-model" placeholder="deepseek-chat"></div>
-      <div class="field"><label>飞书代理 URL（Cloudflare Worker）</label><input id="cfg-proxy" placeholder="https://xxx.workers.dev/"></div>
       <div class="modal-actions action-bar" style="margin-top:14px">
         <button class="btn btn-green" onclick="saveCfg()">💾 保存</button>
         <button class="btn btn-blue" onclick="testApi()">🔌 测试 AI</button>
         <button class="btn btn-ghost" onclick="closeModal('cfg-modal')">关闭</button>
       </div>
       <p class="tip" style="margin-top:14px">常用 AI 接口：<br>DeepSeek：https://api.deepseek.com ＋ deepseek-chat<br>OpenAI：https://api.openai.com ＋ gpt-4o-mini</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="records-modal">
+  <div class="modal">
+    <div class="modal-head"><h3>📋 本地记录（共 <span id="records-count">0</span> 条）</h3><button class="modal-close" onclick="closeModal('records-modal')">×</button></div>
+    <div class="modal-body">
+      <p class="tip">保存在本浏览器，换设备/清缓存会丢失。重要决策请及时复制备份。</p>
+      <div id="records-list" style="max-height:60vh;overflow-y:auto;padding-right:4px"></div>
+      <div class="action-bar" style="margin-top:14px">
+        <button class="btn btn-ghost" onclick="exportRecords()">💾 导出 JSON</button>
+        <button class="btn btn-ghost" onclick="clearAllRecords()">🗑 清空记录</button>
+        <button class="btn btn-ghost" onclick="closeModal('records-modal')">关闭</button>
+      </div>
     </div>
   </div>
 </div>
@@ -233,6 +248,7 @@
 var CFG_KEY = 'tkl_wb_cfg_v1';
 var PARAM_KEY = 'tkl_wb_params_v1';
 var DRAFT_KEY = 'tkl_wb_draft_v1';
+var RECORDS_KEY = 'tkl_wb_records_v1';
 var DEFAULT_PARAMS = { rate: 2.6, platform: 12, ad: 5, headrate: 9, tailbase: 35, tailrate: 6 };
 var generating = false;
 
@@ -261,8 +277,8 @@ function toggleCollapse(id){ var b=$(id); b.classList.toggle('open'); $('param-c
 /* ============ AI 直连 ============ */
 function loadCfg(){ try{ return JSON.parse(localStorage.getItem(CFG_KEY))||{}; }catch(e){ return {}; } }
 function endpointOf(base){ var b=String(base||'').trim().replace(/\/+$/,''); if(!b) return ''; if(/\/chat\/completions$/.test(b)) return b; if(/\/v\d+$/.test(b)) return b+'/chat/completions'; return b+'/v1/chat/completions'; }
-function saveCfg(){ var c={ baseUrl:$('cfg-base').value.trim()||'https://api.deepseek.com', apiKey:$('cfg-key').value.trim(), model:$('cfg-model').value.trim()||'deepseek-chat', proxyUrl:$('cfg-proxy').value.trim() }; if(!c.apiKey){ toast('请填写 API Key'); return; } localStorage.setItem(CFG_KEY,JSON.stringify(c)); toast('设置已保存 ✅'); }
-function openCfg(){ var c=loadCfg(); $('cfg-base').value=c.baseUrl||''; $('cfg-key').value=c.apiKey||''; $('cfg-model').value=c.model||''; $('cfg-proxy').value=c.proxyUrl||''; $('cfg-modal').classList.add('show'); }
+function saveCfg(){ var c={ baseUrl:$('cfg-base').value.trim()||'https://api.deepseek.com', apiKey:$('cfg-key').value.trim(), model:$('cfg-model').value.trim()||'deepseek-chat' }; if(!c.apiKey){ toast('请填写 API Key'); return; } localStorage.setItem(CFG_KEY,JSON.stringify(c)); toast('设置已保存 ✅'); }
+function openCfg(){ var c=loadCfg(); $('cfg-base').value=c.baseUrl||''; $('cfg-key').value=c.apiKey||''; $('cfg-model').value=c.model||''; $('cfg-modal').classList.add('show'); }
 function closeModal(id){ $(id).classList.remove('show'); }
 async function callLLM(prompt){ var c=loadCfg(); if(!c.apiKey){ openCfg(); throw new Error('请先在 ⚙️ 设置里填写 Key'); } var res=await fetch(endpointOf(c.baseUrl),{ method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.apiKey}, body:JSON.stringify({ model:c.model||'deepseek-chat', messages:[{role:'user',content:prompt}], temperature:0.6, stream:false }) }); if(!res.ok){ var t=''; try{t=await res.text();}catch(e){} throw new Error('接口返回 '+res.status+(t?': '+t.slice(0,160):'')); } var data=await res.json(); var text=data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content; if(!text) throw new Error('接口返回内容为空'); return text; }
 function stripFences(t){ t=String(t||'').trim(); t=t.replace(/^```[a-zA-Z]*\s*\n?/,'').replace(/\n?```\s*$/,''); return t.trim(); }
@@ -324,11 +340,11 @@ async function doResearch(){ if(generating) return; var name=$('f_name').value.t
   var text=await callLLM(L.join('\n'));
   $('o_research').value=stripFences(text);
   $('research-out').style.display='';
-  setStatus('research-status','<span class="ok-text">✅ 调研完成（可编辑后录入飞书）</span>');
+  setStatus('research-status','<span class="ok-text">✅ 调研完成（可编辑后保存）</span>');
   toast('调研完成 ✅');
 }catch(e){ setStatus('research-status','<span class="danger-text">❌ '+esc(e.message)+'</span>'); toast('调研失败'); } generating=false; btn.disabled=false; btn.textContent='🔍 简单调研'; }
 
-/* ============ 组装 + 飞书录入 ============ */
+/* ============ 组装 + 本地记录 ============ */
 function collectData(category){
   return {
     category: category,
@@ -375,29 +391,51 @@ function buildClipboard(d){
   lines.push('录入时间：'+d.time);
   return lines.join('\n');
 }
-async function submitToFeishu(category){
+function loadRecords(){ try{ return JSON.parse(localStorage.getItem(RECORDS_KEY)||'[]'); }catch(e){ return []; } }
+function addRecord(d){ var list=loadRecords(); list.unshift(d); localStorage.setItem(RECORDS_KEY, JSON.stringify(list.slice(0,500))); return list.length; }
+async function saveRecord(category){
   if(!$('f_name').value.trim()){ toast('请先填写产品名称'); $('f_name').focus(); return; }
   var d=collectData(category);
   var clip=buildClipboard(d);
-  var cfg=loadCfg();
-  if(!cfg.proxyUrl){
-    copyText(clip, (category==='1-初选'?'已复制初选内容':'已复制 Pass 内容')+'（未配置飞书代理，请粘贴到飞书）');
-    clearAll(true);
-    return;
-  }
   var btn = category==='1-初选' ? $('btn-save') : $('btn-pass');
-  btn.disabled=true; var old=btn.textContent; btn.innerHTML='<span class="spinner"></span>写入中…';
-  try{
-    var res=await fetch(cfg.proxyUrl, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(d) });
-    var r=await res.json().catch(function(){return {};});
-    if(!res.ok || !r.ok) throw new Error((r.error||('HTTP '+res.status)));
-    toast('已写入飞书 ✅（'+category+'）'); copyText(clip,'已复制同份内容备用'); clearAll(true);
-  }catch(e){
-    copyText(clip,(category==='1-初选'?'初选':'Pass')+'写入失败，已复制内容请手动粘贴：'+String(e.message).slice(0,30));
-    toast('飞书写入失败，已复制备用');
-  }
-  btn.disabled=false; btn.textContent=old;
+  btn.disabled=true; var old=btn.innerHTML;
+  copyText(clip, category==='1-初选'?'已复制初选内容':'已复制 Pass/暂缓内容');
+  addRecord(d);
+  toast('已保存到本地记录 ✅（'+category+'）');
+  btn.disabled=false; btn.innerHTML=old;
+  clearAll(true);
 }
+function deleteRecord(idx){ var list=loadRecords(); if(idx<0||idx>=list.length) return; var name=list[idx].productName; if(!confirm('确定删除「'+esc(name||'未命名')+'」?')) return; list.splice(idx,1); localStorage.setItem(RECORDS_KEY, JSON.stringify(list)); renderRecords(); toast('已删除'); }
+function copyRecord(idx){ var list=loadRecords(); if(idx<0||idx>=list.length) return; copyText(buildClipboard(list[idx]),'已复制该条记录'); }
+function renderRecords(){
+  var list=loadRecords(); var box=$('records-list');
+  if(!list.length){ box.innerHTML='<p style="color:rgba(255,255,255,.45);text-align:center;padding:24px 0">暂无本地记录</p>'; $('records-count').textContent='0'; return; }
+  var html=list.map(function(d,i){
+    var title=esc((d.productName||'未命名'));
+    var cat=esc(d.category||'');
+    var color= d.category==='1-初选' ? '#6ee7b7' : '#fca5a5';
+    var time=esc(d.time||'');
+    var summary=[];
+    if(d.price) summary.push('售价 '+d.price+' ZAR');
+    if(d.purchasePrice) summary.push('采购 ¥'+d.purchasePrice);
+    if(d.profit&&d.profit.marginRate) summary.push('毛利 '+d.profit.marginRate);
+    return '<div style="background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:14px;margin-bottom:10px">'+
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px">'+
+        '<div><span style="color:'+color+';font-size:12px;font-weight:700">'+cat+'</span>'+
+        '<div style="font-weight:700;font-size:15px;margin-top:2px">'+title+'</div>'+
+        '<div style="font-size:12px;color:rgba(255,255,255,.4);margin-top:2px">'+time+' · '+esc(summary.join(' · ')||'—')+'</div></div>'+
+        '<div style="display:flex;gap:6px;flex-shrink:0">'+
+          '<button class="btn btn-sm btn-ghost" onclick="copyRecord('+i+')">复制</button>'+
+          '<button class="btn btn-sm" style="background:rgba(248,113,113,.2);border:1px solid rgba(248,113,113,.4);color:#fca5a5" onclick="deleteRecord('+i+')">删除</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+  box.innerHTML=html; $('records-count').textContent=String(list.length);
+}
+function openRecords(){ renderRecords(); $('records-modal').classList.add('show'); }
+function exportRecords(){ var list=loadRecords(); if(!list.length){ toast('暂无记录可导出'); return; } var blob=new Blob([JSON.stringify(list,null,2)],{type:'application/json'}); var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='takealot-records-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); toast('已导出 '+list.length+' 条记录'); }
+function clearAllRecords(){ var list=loadRecords(); if(!list.length) return; if(!confirm('确定清空全部 '+list.length+' 条本地记录？不可恢复。')) return; localStorage.removeItem(RECORDS_KEY); renderRecords(); toast('已清空本地记录'); }
 function clearAll(silent){
   FORM_IDS.forEach(function(id){ $(''+id).value=''; });
   $('o_en').value=''; $('trans-out').style.display='none';

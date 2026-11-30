@@ -4,76 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<title>转换链接 · 跨境工具箱</title>
-<style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
-    min-height:100vh;background:linear-gradient(135deg,#0f0c29 0%,#302b63 50%,#24243e 100%);
-    color:#fff;padding:36px 20px 70px}
-  a{text-decoration:none;color:inherit}
-  .wrap{max-width:1000px;margin:0 auto}
-  .back{display:inline-block;font-size:13px;color:rgba(255,255,255,.5);margin-bottom:26px;transition:color .2s}
-  .back:hover{color:#c4b5fd}
-  .hd{text-align:center;margin-bottom:30px}
-  .hd .ico{font-size:38px;margin-bottom:10px}
-  .hd h1{font-size:30px;font-weight:700;letter-spacing:1.5px;
-    background:linear-gradient(90deg,#a78bfa,#60a5fa,#34d399);
-    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-  .hd p{margin-top:9px;color:rgba(255,255,255,.5);font-size:13.5px;letter-spacing:.5px}
-  .notice{background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.28);border-radius:14px;
-    padding:14px 18px;font-size:13px;color:rgba(255,255,255,.72);line-height:1.75;margin-bottom:22px}
-  .notice b{color:#c4b5fd}
-  .panel{background:rgba(255,255,255,.07);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12);
-    border-radius:20px;padding:26px 24px;margin-bottom:22px}
-  .tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
-  .tab{font-size:13.5px;font-weight:600;padding:9px 18px;border-radius:99px;cursor:pointer;
-    border:1px solid rgba(255,255,255,.16);color:rgba(255,255,255,.6);background:transparent;transition:all .2s}
-  .tab.on{background:linear-gradient(120deg,#7c3aed,#6366f1);color:#fff;border-color:transparent}
-  .tab:hover:not(.on){border-color:rgba(167,139,250,.6);color:#ddd}
-  label.fl{display:block;font-size:12.5px;color:rgba(255,255,255,.55);margin:0 0 8px;letter-spacing:.3px}
-  textarea,input[type=text]{width:100%;background:rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.16);
-    border-radius:12px;color:#fff;font-size:13px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
-    padding:13px 14px;outline:none;resize:vertical;line-height:1.6;transition:border-color .2s}
-  textarea:focus,input[type=text]:focus{border-color:rgba(167,139,250,.7)}
-  textarea{height:150px}
-  input[type=text]{height:46px}
-  .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
-  .btn{font-family:inherit;font-size:14px;font-weight:600;padding:11px 24px;border-radius:11px;border:none;cursor:pointer;
-    background:linear-gradient(120deg,#7c3aed,#6366f1);color:#fff;transition:transform .16s,box-shadow .2s}
-  .btn:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(124,58,237,.4)}
-  .btn:active{transform:scale(.97)}
-  .btn.gh{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.8)}
-  .btn.gh:hover{box-shadow:none;border-color:rgba(167,139,250,.6)}
-  .btn.sm{font-size:12.5px;padding:8px 16px}
-  .msg{font-size:13px;margin-top:12px;line-height:1.7;min-height:0}
-  .msg.ok{color:#6ee7b7}.msg.err{color:#fca5a5}.msg.info{color:rgba(255,255,255,.6)}
-  .urlhint{margin-top:10px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.32);
-    border-radius:11px;padding:10px 13px;font-size:12.5px;color:#fde68a;line-height:1.6;
-    display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .sec-t{font-size:15px;font-weight:700;margin:30px 0 14px;letter-spacing:.5px;color:rgba(255,255,255,.9)}
-  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
-  @media(max-width:760px){.grid{grid-template-columns:1fr}}
-  .card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:22px 20px}
-  .card h3{font-size:16px;font-weight:700;margin-bottom:5px;display:flex;align-items:center;gap:8px}
-  .card h3 .b{font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:99px;
-    background:rgba(167,139,250,.22);color:#c4b5fd;letter-spacing:.3px}
-  .card .d{font-size:12.5px;color:rgba(255,255,255,.5);line-height:1.65;margin-bottom:14px}
-  .card textarea{height:96px;font-size:11.5px;margin-bottom:10px}
-  .card .ops{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .qrbox{margin-top:14px;display:none;background:#fff;border-radius:12px;padding:12px;width:fit-content}
-  .qrbox.on{display:block}
-  .qrbox .cap{font-size:11px;color:#4a4458;margin-top:8px;text-align:center}
-  details.help{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
-    border-radius:16px;padding:18px 22px;margin-top:26px}
-  details.help summary{cursor:pointer;font-size:14px;font-weight:600;color:#c4b5fd;outline:none}
-  details.help .in{margin-top:16px;font-size:13px;color:rgba(255,255,255,.68);line-height:1.85}
-  details.help code{background:rgba(0,0,0,.32);padding:2px 6px;border-radius:5px;
-    font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#a5f3fc}
-  pre.cfg{background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.1);border-radius:10px;
-    padding:14px;overflow-x:auto;font-size:11.5px;line-height:1.6;color:#a5f3fc;
-    font-family:ui-monospace,Consolas,monospace;margin:10px 0;white-space:pre}
-  .foot{text-align:center;margin-top:38px;font-size:12px;color:rgba(255,255,255,.24);letter-spacing:1px}
-</style>
+<title>转换链接 · 第 1 步 · 跨境工具箱</title>
+<link rel="stylesheet" href="wizard.css">
 </head>
 <body>
 <div class="wrap">
@@ -82,473 +14,57 @@
   <div class="hd">
     <div class="ico">🔗</div>
     <h1>转换链接</h1>
-    <p>配置格式互转 · 多端适配 · 本地处理不上传</p>
+    <p>把 Clash 订阅转成 v2rayN / v2rayNG / Shadowrocket 能用的格式</p>
   </div>
 
-  <div class="notice">
-    <b>正确用法（30 秒）</b>　① 点下面「打开订阅地址 ↗」→ ② 在新页面 <b>Ctrl+A 全选、Ctrl+C 复制</b> → ③ 回到这里把<b>内容</b>粘进大框 → ④ 点「转换」。<br>
-    <span style="color:#fca5a5">注意：大框里要粘的是订阅地址<b>打开后的配置内容</b>，不是订阅地址本身</span>。<br>
-    浏览器安全限制：订阅服务默认不开放跨域读取，所以「订阅链接」模式需要服务端加一行白名单（见页面底部）。未配置时用「粘贴内容」模式，一样能用，且<b>全程在你浏览器里完成，内容不经过任何第三方</b>。
+  <div class="steps">
+    <div class="st on"><i>1</i> 粘贴地址</div><div class="ln"></div>
+    <div class="st"><i>2</i> 下载配置</div><div class="ln"></div>
+    <div class="st"><i>3</i> 转换完成</div>
   </div>
 
   <div class="panel">
-    <div class="tabs">
-      <button class="tab on" id="tabPaste" onclick="switchTab('paste')">粘贴内容</button>
-      <button class="tab" id="tabUrl" onclick="switchTab('url')">订阅链接</button>
+    <h2>第 1 步 · 把订阅地址粘到这里</h2>
+    <div class="sub">就是你平时复制给 Clash Verge 的那条 <b>https://...</b> 链接</div>
+    <label class="fl">订阅地址</label>
+    <input type="text" id="subUrl" placeholder="https://commander.1379to2026.link/public/airport/sub/...">
+    <div class="tip">
+      <b>在哪找这条链接？</b>　机场后台 → 订阅地址 / 一键导入 → 复制 Clash 订阅链接。<br>
+      地址里带你的凭证，本页只在本地处理，不会上传到任何服务器。
     </div>
-
-    <div id="panePaste">
-      <label class="fl">第①步 粘贴订阅地址，点「打开订阅地址」</label>
-      <div class="row" style="margin-top:0">
-        <input type="text" id="quickUrl" placeholder="粘贴订阅地址（https://...）">
-        <button class="btn gh sm" onclick="openQuick()">打开订阅地址 ↗</button>
-      </div>
-      <label class="fl" style="margin-top:18px">第②步 在新页面全选复制内容，粘到这里，点「转换」</label>
-      <textarea id="raw" placeholder="把订阅地址打开后的配置内容粘贴到这里（不是地址本身）"></textarea>
-      <div class="urlhint" id="urlHint" style="display:none">
-        <span id="urlHintTxt"></span>
-        <button class="btn gh sm" onclick="openDetected()">打开订阅地址 ↗</button>
-      </div>
-    </div>
-
-    <div id="paneUrl" style="display:none">
-      <label class="fl">完整订阅地址</label>
-      <input type="text" id="subUrl" placeholder="粘贴订阅地址">
-      <div class="row">
-        <button class="btn gh sm" onclick="openSub()">在新标签打开 ↗</button>
-        <span style="font-size:12px;color:rgba(255,255,255,.42)">打开后全选复制内容，切回「粘贴内容」即可</span>
-      </div>
-    </div>
-
-    <div class="row">
-      <button class="btn" onclick="runConvert()">转换</button>
-      <button class="btn gh sm" onclick="clearAll()">清空</button>
-    </div>
+    <button class="btn big" onclick="go()">下一步：下载配置 →</button>
     <div class="msg" id="msg"></div>
   </div>
 
-  <div id="results" style="display:none">
-    <div class="sec-t">转换结果 <span style="font-size:12px;font-weight:400;color:rgba(255,255,255,.45)" id="cnt"></span></div>
-    <div class="grid" id="cards"></div>
-  </div>
-
-  <details class="help">
-    <summary>让「订阅链接」模式也能自动拉取（服务端配置）</summary>
-    <div class="in">
-      当前订阅服务收到浏览器 <code>Origin</code> 请求时返回 <code>403</code>，且响应带 <code>Vary: Origin</code>，说明是服务端做了来源白名单校验，不是普通跨域问题。<br><br>
-      <b>① 若前面是 nginx</b>，在订阅路径的 location 里放行本站来源：
-      <pre class="cfg">location /public/airport/sub/ {
-    add_header Access-Control-Allow-Origin "https://leonaknak.github.io" always;
-    add_header Access-Control-Allow-Methods "GET, OPTIONS" always;
-    add_header Access-Control-Allow-Headers "Content-Type" always;
-    if ($request_method = OPTIONS) { return 204; }
-    # 保留原有 proxy_pass 等配置
-}</pre>
-      <b>② 若后端是 Spring 类应用</b>（响应头带 X-Content-Type-Options / Referrer-Policy），还需在应用层把 <code>https://leonaknak.github.io</code> 加入 <code>allowedOrigins</code>（或 <code>allowedOriginPatterns</code>），否则 nginx 加了头也会被应用层的 403 拦掉。<br><br>
-      配置完成后回到本页「订阅链接」模式，粘贴地址点转换即可自动拉取，无需再复制内容。<br><br>
-      <b>不要</b>用任何公共 CORS 代理 / 在线转换站来绕过：订阅地址里带凭证，交给第三方等于把线路送人。
-    </div>
-  </details>
-
-  <div class="foot">© 2026 跨境工具箱 · 本地解析 · 不存储</div>
+  <div class="foot">© 2026 跨境工具箱 · 三步完成 · 本地处理不上传</div>
 </div>
 
 <script>
-/* ---------- 工具函数 ---------- */
-function b64utf8(s){
-  const bytes = new TextEncoder().encode(s);
-  let bin = ''; for (let i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin);
-}
-function fromB64(s){
-  try{
-    const bin = atob(s.replace(/\s/g,''));
-    const bytes = new Uint8Array(bin.length);
-    for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
-    return new TextDecoder().decode(bytes);
-  }catch(e){ return null; }
-}
-function esc(s){
-  let v=String(s==null?'':s).trim();
-  if(v.length>=2 && ((v[0]==='"'&&v[v.length-1]==='"')||(v[0]==="'"&&v[v.length-1]==="'")))
-    v=v.slice(1,-1).trim();
-  return v;
-}
-function qs(o){
-  return Object.keys(o).filter(k=>o[k]!==''&&o[k]!=null&&o[k]!==false)
-    .map(k=>encodeURIComponent(k)+'='+encodeURIComponent(o[k])).join('&');
-}
-function setMsg(t,cls){ const m=document.getElementById('msg'); m.className='msg '+(cls||''); m.textContent=t; }
-function clearAll(){
-  document.getElementById('raw').value='';
-  document.getElementById('subUrl').value='';
-  document.getElementById('results').style.display='none';
-  setMsg('','');
-}
-function switchTab(t){
-  const paste = t==='paste';
-  document.getElementById('tabPaste').classList.toggle('on',paste);
-  document.getElementById('tabUrl').classList.toggle('on',!paste);
-  document.getElementById('panePaste').style.display = paste?'':'none';
-  document.getElementById('paneUrl').style.display = paste?'none':'';
-}
-function openSub(){
-  const u=document.getElementById('subUrl').value.trim();
-  if(!u){ setMsg('先粘贴订阅地址','err'); return; }
-  window.open(u,'_blank','noopener');
-  setMsg('已在新标签打开，全选复制内容后切回「粘贴内容」粘贴即可','info');
-}
-/* ---------- 粘贴区：识别「误把地址粘进内容框」 ---------- */
 function pickSubUrl(text){
   const s=String(text||'').trim();
   if(!s) return '';
-  // 先从乱串里找形如 /public/airport/sub/<32位token>?clientType=xxx 的完整地址
   const m=s.match(/https?:\/\/[A-Za-z0-9.-]+\/public\/airport\/sub\/[a-f0-9]{32}(\?clientType=[A-Za-z_]+)?/i);
   if(m) return m[0];
-  // 兜底：取最长的 http(s) 片段
   const hits=[]; const re=/https?:\/\//gi; let x;
   while((x=re.exec(s))){
     let rest=s.slice(x.index), nx=rest.indexOf('https://',8);
     if(nx>0) rest=rest.slice(0,nx);
     hits.push(rest.split(/\s/)[0].replace(/[),.;]+$/,''));
   }
-  if(!hits.length) return '';
-  hits.sort((a,b)=>b.length-a.length);
-  return hits[0];
+  return hits.sort((a,b)=>b.length-a.length)[0]||'';
 }
-let _detectedUrl='';
-function checkPasteUrl(){
-  const v=document.getElementById('raw').value;
-  const u=pickSubUrl(v);
-  // 真配置（YAML / JSON / base64 / 分享链接）不提示
-  const looksConfig=/^\s*(proxies:|port:|mixed-port:|proxy-groups:|\{)|^(vmess|vless|trojan|ss|ssr|hysteria2|tuic):\/\//im.test(v)
-    || (v.replace(/\s/g,'').length>160 && !/^https?:/i.test(v.trim()));
-  const hint=document.getElementById('urlHint');
-  if(u && !looksConfig && (v.match(/https?:\/\//gi)||[]).length<=3){
-    _detectedUrl=u;
-    const dup=(v.match(/https?:\/\//gi)||[]).length>1;
-    document.getElementById('urlHintTxt').textContent=
-      '你粘贴的是订阅地址'+(dup?'（而且重复了）':'')+'，不是配置内容。点右边打开 → 全选复制 → 粘进大框。';
-    hint.style.display='flex';
-  }else{
-    _detectedUrl=''; hint.style.display='none';
-  }
+function go(){
+  const u=pickSubUrl(document.getElementById('subUrl').value);
+  const m=document.getElementById('msg');
+  if(!u){ m.className='msg err'; m.textContent='没识别到订阅地址，请检查是否粘贴了完整的 https:// 链接。'; return; }
+  document.getElementById('subUrl').value=u;
+  try{ localStorage.setItem('qz_sub_url',u); }
+  catch(e){ /* 隐私模式下禁用存储时，退回到地址栏传参 */ }
+  let target='step2.html';
+  try{ if(!localStorage.getItem('qz_sub_url')) target='step2.html?u='+encodeURIComponent(u); }catch(e){ target='step2.html?u='+encodeURIComponent(u); }
+  location.href=target;
 }
-function openDetected(){
-  if(!_detectedUrl){ setMsg('没识别到订阅地址','err'); return; }
-  document.getElementById('quickUrl').value=_detectedUrl;
-  window.open(_detectedUrl,'_blank','noopener');
-  setMsg('已在新标签打开，Ctrl+A 全选 → Ctrl+C 复制 → 回大框粘贴 → 点转换','info');
-}
-function openQuick(){
-  const u=pickSubUrl(document.getElementById('quickUrl').value);
-  if(!u){ setMsg('先粘贴订阅地址','err'); return; }
-  document.getElementById('quickUrl').value=u;
-  window.open(u,'_blank','noopener');
-  setMsg('已在新标签打开，Ctrl+A 全选 → Ctrl+C 复制 → 回大框粘贴 → 点转换','info');
-}
-
-/* ---------- 解析：Clash YAML ---------- */
-function parseClashYAML(s){
-  const lines=s.split(/\r?\n/);
-  let i=0, inProxies=false, cur=null, sub='', nodes=[];
-  while(i<lines.length){
-    const line=lines[i]; i++;
-    if(/^\s*#/.test(line)||!line.trim()) continue;
-    const indent = line.length - line.replace(/^ +/,'').length;
-    const t = line.trim();
-
-    if(indent===0 && /^proxies\s*:/.test(t)){ inProxies=true; cur=null; continue; }
-    if(indent===0 && inProxies && /^[A-Za-z][\w-]*\s*:/.test(t)){ inProxies=false; if(cur) nodes.push(cur); cur=null; continue; }
-    if(!inProxies) continue;
-
-    if(indent===0 && t.startsWith('- ')){
-      if(cur) nodes.push(cur);
-      cur={};
-      const kv=t.slice(2);
-      const p=kv.indexOf(':');
-      if(p>-1) cur[esc(kv.slice(0,p))]=esc(kv.slice(p+1));
-      sub='';
-      continue;
-    }
-    if(!cur) continue;
-    if(indent<=2 && t.indexOf(':')>-1){
-      const p=t.indexOf(':');
-      const k=esc(t.slice(0,p)), v=esc(t.slice(p+1));
-      if(v===''){ sub=k; if(!cur[sub]) cur[sub]={}; }
-      else { cur[k]=v; sub=''; }
-      continue;
-    }
-    if(indent>=4 && sub && t.indexOf(':')>-1){
-      const p=t.indexOf(':');
-      if(typeof cur[sub]!=='object') cur[sub]={};
-      cur[sub][esc(t.slice(0,p))]=esc(t.slice(p+1));
-    }
-  }
-  if(cur) nodes.push(cur);
-  return nodes.map(fromClash);
-}
-function fromClash(p){
-  const n={ name:p.name||'node', proto:(p.type||'vless').toLowerCase(),
-    server:p.server||'', port:p.port||'443', uuid:p.uuid||p.password||'',
-    flow:p.flow||'', sni:p.servername||p.sni||'', fp:p['client-fingerprint']||'chrome',
-    network:p.network||'tcp', tls:String(p.tls||'').toLowerCase()==='true',
-    packetEncoding:p['packet-encoding']||'', udp:String(p.udp||'').toLowerCase()==='true',
-    path:p.path||'', host:p.host||'', method:p.cipher||p.method||'', alpn:p.alpn||'' };
-  const r=p['reality-opts']||p.reality||{};
-  n.pbk = r['public-key']||r.public_key||'';
-  n.sid = r['short-id']||r.short_id||'';
-  n.reality = String(r.enabled||'').toLowerCase()==='true' || !!n.pbk;
-  if(n.proto==='hysteria2'||n.proto==='hy2') n.proto='hysteria2';
-  return n;
-}
-
-/* ---------- 解析：sing-box JSON ---------- */
-function parseSingbox(s){
-  const d=JSON.parse(s);
-  const obs = d.outbounds||d.outbound||[];
-  return obs.filter(o=>['vless','vmess','trojan','shadowsocks','ss','hysteria2','tuic'].indexOf(o.type)>-1)
-    .map(o=>{
-      const tls=o.tls||{}, r=tls.reality||{}, u=tls.utls||{};
-      const tr=o.transport||{};
-      return {
-        name:o.tag||'node', proto:(o.type==='shadowsocks'?'ss':o.type),
-        server:o.server||'', port:o.server_port||o.port||'443',
-        uuid:o.uuid||o.password||'', flow:o.flow||'',
-        sni:tls.server_name||tls.sni||'', fp:u.fingerprint||'chrome',
-        pbk:r.public_key||'', sid:r.short_id||'',
-        reality:tls.enabled&&r.enabled, tls:!!tls.enabled,
-        network:tr.type||'tcp', path:tr.path||'', host:tr.headers&&tr.headers.Host||'',
-        method:o.method||'', packetEncoding:o.packet_encoding||'', udp:!!o.udp
-      };
-    });
-}
-
-/* ---------- 解析：分享链接 / base64 订阅 ---------- */
-function parseShareLine(line){
-  const s=line.trim();
-  const m=s.match(/^([a-z0-9]+):\/\//i);
-  if(!m) return null;
-  const proto=m[1].toLowerCase();
-  let name='node', raw=s;
-  const h=s.lastIndexOf('#');
-  if(h>-1){ name=decodeURIComponent(s.slice(h+1)); raw=s.slice(0,h); }
-  if(proto==='vmess'){
-    try{ const j=JSON.parse(fromB64(raw.slice(8)));
-      return {name:j.ps||name,proto:'vmess',server:j.add||'',port:j.port||'443',uuid:j.id||'',
-        network:j.net||'tcp',path:j.path||'',host:j.host||'',sni:j.sni||'',tls:!!(j.tls==='tls'),alpn:j.alpn||'',aid:j.aid||'0'};
-    }catch(e){ return null; }
-  }
-  const u=new URL(raw);
-  const q=Object.fromEntries(u.searchParams.entries());
-  const n={ name, proto:proto==='hy2'?'hysteria2':proto, server:u.hostname, port:u.port||'443',
-    uuid:decodeURIComponent(u.username||'')||'', flow:q.flow||'', sni:q.sni||q.peer||'',
-    fp:q.fp||'chrome', pbk:q.pbk||'', sid:q.sid||'', reality:q.security==='reality', tls:['tls','reality'].indexOf(q.security)>-1,
-    network:q.type||'tcp', path:q.path||'', host:q.host||'', method:q.method||'',
-    alpn:q.alpn||'', packetEncoding:q.packetEncoding||'' };
-  if(u.password && !n.uuid) n.uuid=decodeURIComponent(u.password);
-  if(proto==='ss'){
-    let cred=u.username;
-    try{ cred=fromB64(decodeURIComponent(u.username)); }catch(e){}
-    const p=cred.indexOf(':'); if(p>-1){ n.method=cred.slice(0,p); n.uuid=cred.slice(p+1); }
-  }
-  return n;
-}
-function parseInput(s){
-  s=s.trim();
-  if(!s) throw new Error('内容为空');
-  if(s.charAt(0)==='{') return parseSingbox(s);
-  if(/^(vless|vmess|trojan|ss|ssr|hysteria2|hy2|tuic):\/\//i.test(s)){
-    const arr=s.split(/\r?\n/).map(parseShareLine).filter(Boolean);
-    if(arr.length) return arr;
-  }
-  if(/^[A-Za-z0-9+/=\r\n]+$/.test(s) && !s.includes(':')){
-    const dec=fromB64(s);
-    if(dec && /:\/\//.test(dec)){
-      const arr=dec.split(/\r?\n/).map(parseShareLine).filter(Boolean);
-      if(arr.length) return arr;
-    }
-  }
-  const nodes=parseClashYAML(s);
-  if(!nodes.length) throw new Error('没识别出节点，检查粘贴的内容是否完整');
-  return nodes;
-}
-
-/* ---------- 生成：分享链接 ---------- */
-function toShare(n){
-  const frag='#'+encodeURIComponent(n.name);
-  const p=n.proto;
-  if(p==='vmess'){
-    const j={v:'2',ps:n.name,add:n.server,port:String(n.port),id:n.uuid,aid:String(n.aid||'0'),
-      net:n.network||'tcp',type:'none',host:n.host||'',path:n.path||'',tls:n.tls?'tls':'',sni:n.sni||'',alpn:n.alpn||''};
-    return 'vmess://'+b64utf8(JSON.stringify(j));
-  }
-  if(p==='trojan'){
-    return 'trojan://'+encodeURIComponent(n.uuid)+'@'+n.server+':'+n.port+'?'+
-      qs({security:n.reality?'reality':(n.tls?'tls':'none'),sni:n.sni,fp:n.fp,
-        type:n.network,path:n.path,host:n.host,alpn:n.alpn})+frag;
-  }
-  if(p==='ss'){
-    return 'ss://'+b64utf8((n.method||'aes-128-gcm')+':'+n.uuid)+'@'+n.server+':'+n.port+frag;
-  }
-  if(p==='hysteria2'||p==='tuic'){
-    return p+'://'+encodeURIComponent(n.uuid)+'@'+n.server+':'+n.port+'?'+
-      qs({sni:n.sni,alpn:n.alpn,obfs:n.path})+frag;
-  }
-  return 'vless://'+n.uuid+'@'+n.server+':'+n.port+'?'+
-    qs({encryption:'none',security:n.reality?'reality':(n.tls?'tls':'none'),
-      flow:n.flow,type:n.network||'tcp',sni:n.sni,fp:n.fp,pbk:n.pbk,sid:n.sid,
-      packetEncoding:n.packetEncoding,path:n.path,host:n.host,alpn:n.alpn})+frag;
-}
-
-/* ---------- 生成：Xray / v2ray JSON 配置 ---------- */
-function toXrayConfig(n){
-  const ob={tag:'proxy',protocol:n.proto};
-  if(n.proto==='vless'||n.proto==='vmess'){
-    const user={id:n.uuid,encryption:'none'};
-    if(n.flow) user.flow=n.flow;
-    ob.settings={vnext:[{address:n.server,port:Number(n.port),users:[user]}]};
-  }else if(n.proto==='trojan'){
-    ob.settings={servers:[{address:n.server,port:Number(n.port),password:n.uuid}]};
-  }else{
-    ob.settings={servers:[{address:n.server,port:Number(n.port),method:n.method||'aes-128-gcm',password:n.uuid}]};
-  }
-  const ss={network:n.network||'tcp'};
-  if(n.tls||n.reality) ss.security=n.reality?'reality':'tls';
-  if(n.reality){
-    ss.realitySettings={serverName:n.sni,fingerprint:n.fp||'chrome',publicKey:n.pbk,shortId:n.sid||''};
-  }else if(n.tls){
-    ss.tlsSettings={serverName:n.sni,allowInsecure:false};
-  }
-  if(n.network==='ws') ss.wsSettings={path:n.path||'/',headers:n.host?{Host:n.host}:{}};
-  if(n.network==='grpc') ss.grpcSettings={serviceName:n.path||''};
-  ob.streamSettings=ss;
-  return JSON.stringify({
-    log:{loglevel:'warning'},
-    inbounds:[
-      {tag:'socks',port:10808,listen:'127.0.0.1',protocol:'socks',settings:{auth:'noauth',udp:true}},
-      {tag:'http',port:10809,listen:'127.0.0.1',protocol:'http'}
-    ],
-    outbounds:[ob,{tag:'direct',protocol:'freedom'},{tag:'block',protocol:'blackhole'}],
-    routing:{rules:[{type:'field',outboundTag:'direct',ip:['geoip:private','geoip:cn']}]}
-  },null,2);
-}
-
-/* ---------- 二维码（渐进增强，CDN 挂了不影响主功能） ---------- */
-let qrReady=false, qrTried=false;
-function loadQR(cb){
-  if(qrReady){cb(true);return}
-  if(qrTried){cb(false);return}
-  qrTried=true;
-  const urls=['https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
-              'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'];
-  let idx=0;
-  function next(){
-    if(idx>=urls.length){cb(false);return}
-    const sc=document.createElement('script'); sc.src=urls[idx++];
-    sc.onload=function(){ qrReady=typeof QRCode!=='undefined'; cb(qrReady); };
-    sc.onerror=next; document.head.appendChild(sc);
-  }
-  next();
-}
-function makeQR(box,text){
-  loadQR(function(ok){
-    if(!ok) return;
-    box.innerHTML='';
-    try{
-      const holder=document.createElement('div'); box.appendChild(holder);
-      new QRCode(holder,{text:text,width:168,height:168,colorDark:'#17131f',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
-      const cap=document.createElement('div'); cap.className='cap'; cap.textContent='扫码导入'; box.appendChild(cap);
-      box.classList.add('on');
-    }catch(e){ box.classList.remove('on'); }
-  });
-}
-
-/* ---------- 复制 ---------- */
-function copyTxt(t,btn){
-  const done=function(){ const o=btn.textContent; btn.textContent='已复制 ✓'; setTimeout(()=>btn.textContent=o,1500); };
-  if(navigator.clipboard&&window.isSecureContext){
-    navigator.clipboard.writeText(t).then(done).catch(()=>fallback());
-  }else fallback();
-  function fallback(){
-    const ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0';
-    document.body.appendChild(ta); ta.select();
-    try{document.execCommand('copy');done()}catch(e){ setMsg('复制失败，手动选中文本框内容复制','err'); }
-    document.body.removeChild(ta);
-  }
-}
-
-/* ---------- 渲染结果卡片 ---------- */
-function card(title,badge,desc,value,qrText){
-  const d=document.createElement('div'); d.className='card';
-  const h=document.createElement('h3'); h.innerHTML=title+'<span class="b">'+badge+'</span>';
-  const p=document.createElement('div'); p.className='d'; p.textContent=desc;
-  const ta=document.createElement('textarea'); ta.readOnly=true; ta.value=value;
-  const ops=document.createElement('div'); ops.className='ops';
-  const b=document.createElement('button'); b.className='btn sm'; b.textContent='复制';
-  b.onclick=()=>copyTxt(value,b);
-  ops.appendChild(b);
-  if(qrText){
-    const b2=document.createElement('button'); b2.className='btn gh sm'; b2.textContent='下载为 .txt';
-    b2.onclick=()=>download(value,title.replace(/[^\w\u4e00-\u9fa5-]/g,'')+'.txt');
-    ops.appendChild(b2);
-  }
-  d.appendChild(h); d.appendChild(p); d.appendChild(ta); d.appendChild(ops);
-  if(qrText){
-    const q=document.createElement('div'); q.className='qrbox'; d.appendChild(q);
-    makeQR(q,qrText);
-  }
-  return d;
-}
-function download(t,fn){
-  const b=new Blob([t],{type:'text/plain;charset=utf-8'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=fn; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-}
-
-/* ---------- 主流程 ---------- */
-function render(nodes){
-  const shares=nodes.map(toShare);
-  const sub=b64utf8(shares.join('\n'));
-  const single=shares[0];
-  const xray=toXrayConfig(nodes[0]);
-  const box=document.getElementById('cards'); box.innerHTML='';
-  document.getElementById('cnt').textContent='· 识别到 '+nodes.length+' 个节点 / 协议 '+(nodes[0].proto||'').toUpperCase();
-  box.appendChild(card('v2rayN','Windows','订阅文本（base64）或单条配置，粘贴后 Ctrl+V 从剪贴板导入',sub,single));
-  box.appendChild(card('v2rayNG','Android','同 v2rayN 格式，可复制订阅文本，也可扫码导入单条配置',sub,single));
-  box.appendChild(card('Shadowrocket','iOS','一键唤起 App，或复制配置 / 扫码导入','shadowrocket://add/'+encodeURIComponent(single),single));
-  box.appendChild(card('v2ray / Xray','核心配置','完整 config.json，含本地 socks 10808 / http 10809 入口',xray,null));
-  document.getElementById('results').style.display='';
-}
-function convert(s){
-  const nodes=parseInput(s);
-  if(!nodes.length) throw new Error('没识别出节点');
-  render(nodes);
-  setMsg('转换完成 · 共 '+nodes.length+' 个节点','ok');
-}
-function runConvert(){
-  const isPaste=document.getElementById('tabPaste').classList.contains('on');
-  if(isPaste){
-    checkPasteUrl();
-    if(_detectedUrl){
-      setMsg('这里要粘「订阅地址打开后的配置内容」，不能粘地址本身。点上方黄色提示里的按钮打开 → 全选复制 → 回来粘贴。','err');
-      return;
-    }
-    try{ convert(document.getElementById('raw').value); }
-    catch(e){ setMsg('转换失败：'+e.message,'err'); }
-    return;
-  }
-  const u=document.getElementById('subUrl').value.trim();
-  if(!u){ setMsg('先粘贴订阅地址','err'); return; }
-  setMsg('正在拉取…','info');
-  fetch(u,{method:'GET',credentials:'omit'})
-    .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); })
-    .then(t=>{ convert(t); })
-    .catch(e=>{
-      setMsg('自动拉取失败（'+e.message+'）。订阅服务未放行本站来源：切到「粘贴内容」，或按页面底部说明配置白名单。','err');
-    });
-}
-document.getElementById('raw').addEventListener('input',checkPasteUrl);
+document.getElementById('subUrl').addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
 </script>
 </body>
 </html>

@@ -47,6 +47,9 @@
   .btn.sm{font-size:12.5px;padding:8px 16px}
   .msg{font-size:13px;margin-top:12px;line-height:1.7;min-height:0}
   .msg.ok{color:#6ee7b7}.msg.err{color:#fca5a5}.msg.info{color:rgba(255,255,255,.6)}
+  .urlhint{margin-top:10px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.32);
+    border-radius:11px;padding:10px 13px;font-size:12.5px;color:#fde68a;line-height:1.6;
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .sec-t{font-size:15px;font-weight:700;margin:30px 0 14px;letter-spacing:.5px;color:rgba(255,255,255,.9)}
   .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
   @media(max-width:760px){.grid{grid-template-columns:1fr}}
@@ -83,7 +86,8 @@
   </div>
 
   <div class="notice">
-    <b>使用说明</b>　粘贴配置内容后点转换，即可生成各端可直接导入的格式。<br>
+    <b>正确用法（30 秒）</b>　① 点下面「打开订阅地址 ↗」→ ② 在新页面 <b>Ctrl+A 全选、Ctrl+C 复制</b> → ③ 回到这里把<b>内容</b>粘进大框 → ④ 点「转换」。<br>
+    <span style="color:#fca5a5">注意：大框里要粘的是订阅地址<b>打开后的配置内容</b>，不是订阅地址本身</span>。<br>
     浏览器安全限制：订阅服务默认不开放跨域读取，所以「订阅链接」模式需要服务端加一行白名单（见页面底部）。未配置时用「粘贴内容」模式，一样能用，且<b>全程在你浏览器里完成，内容不经过任何第三方</b>。
   </div>
 
@@ -94,8 +98,17 @@
     </div>
 
     <div id="panePaste">
-      <label class="fl">支持 Clash 配置 / sing-box JSON / 单条分享链接 / base64 订阅文本</label>
-      <textarea id="raw" placeholder="把配置内容粘贴到这里，然后点「转换」"></textarea>
+      <label class="fl">第①步 粘贴订阅地址，点「打开订阅地址」</label>
+      <div class="row" style="margin-top:0">
+        <input type="text" id="quickUrl" placeholder="粘贴订阅地址（https://...）">
+        <button class="btn gh sm" onclick="openQuick()">打开订阅地址 ↗</button>
+      </div>
+      <label class="fl" style="margin-top:18px">第②步 在新页面全选复制内容，粘到这里，点「转换」</label>
+      <textarea id="raw" placeholder="把订阅地址打开后的配置内容粘贴到这里（不是地址本身）"></textarea>
+      <div class="urlhint" id="urlHint" style="display:none">
+        <span id="urlHintTxt"></span>
+        <button class="btn gh sm" onclick="openDetected()">打开订阅地址 ↗</button>
+      </div>
     </div>
 
     <div id="paneUrl" style="display:none">
@@ -184,6 +197,55 @@ function openSub(){
   if(!u){ setMsg('先粘贴订阅地址','err'); return; }
   window.open(u,'_blank','noopener');
   setMsg('已在新标签打开，全选复制内容后切回「粘贴内容」粘贴即可','info');
+}
+/* ---------- 粘贴区：识别「误把地址粘进内容框」 ---------- */
+function pickSubUrl(text){
+  const s=String(text||'').trim();
+  if(!s) return '';
+  // 先从乱串里找形如 /public/airport/sub/<32位token>?clientType=xxx 的完整地址
+  const m=s.match(/https?:\/\/[A-Za-z0-9.-]+\/public\/airport\/sub\/[a-f0-9]{32}(\?clientType=[A-Za-z_]+)?/i);
+  if(m) return m[0];
+  // 兜底：取最长的 http(s) 片段
+  const hits=[]; const re=/https?:\/\//gi; let x;
+  while((x=re.exec(s))){
+    let rest=s.slice(x.index), nx=rest.indexOf('https://',8);
+    if(nx>0) rest=rest.slice(0,nx);
+    hits.push(rest.split(/\s/)[0].replace(/[),.;]+$/,''));
+  }
+  if(!hits.length) return '';
+  hits.sort((a,b)=>b.length-a.length);
+  return hits[0];
+}
+let _detectedUrl='';
+function checkPasteUrl(){
+  const v=document.getElementById('raw').value;
+  const u=pickSubUrl(v);
+  // 真配置（YAML / JSON / base64 / 分享链接）不提示
+  const looksConfig=/^\s*(proxies:|port:|mixed-port:|proxy-groups:|\{)|^(vmess|vless|trojan|ss|ssr|hysteria2|tuic):\/\//im.test(v)
+    || (v.replace(/\s/g,'').length>160 && !/^https?:/i.test(v.trim()));
+  const hint=document.getElementById('urlHint');
+  if(u && !looksConfig && (v.match(/https?:\/\//gi)||[]).length<=3){
+    _detectedUrl=u;
+    const dup=(v.match(/https?:\/\//gi)||[]).length>1;
+    document.getElementById('urlHintTxt').textContent=
+      '你粘贴的是订阅地址'+(dup?'（而且重复了）':'')+'，不是配置内容。点右边打开 → 全选复制 → 粘进大框。';
+    hint.style.display='flex';
+  }else{
+    _detectedUrl=''; hint.style.display='none';
+  }
+}
+function openDetected(){
+  if(!_detectedUrl){ setMsg('没识别到订阅地址','err'); return; }
+  document.getElementById('quickUrl').value=_detectedUrl;
+  window.open(_detectedUrl,'_blank','noopener');
+  setMsg('已在新标签打开，Ctrl+A 全选 → Ctrl+C 复制 → 回大框粘贴 → 点转换','info');
+}
+function openQuick(){
+  const u=pickSubUrl(document.getElementById('quickUrl').value);
+  if(!u){ setMsg('先粘贴订阅地址','err'); return; }
+  document.getElementById('quickUrl').value=u;
+  window.open(u,'_blank','noopener');
+  setMsg('已在新标签打开，Ctrl+A 全选 → Ctrl+C 复制 → 回大框粘贴 → 点转换','info');
 }
 
 /* ---------- 解析：Clash YAML ---------- */
@@ -467,6 +529,11 @@ function convert(s){
 function runConvert(){
   const isPaste=document.getElementById('tabPaste').classList.contains('on');
   if(isPaste){
+    checkPasteUrl();
+    if(_detectedUrl){
+      setMsg('这里要粘「订阅地址打开后的配置内容」，不能粘地址本身。点上方黄色提示里的按钮打开 → 全选复制 → 回来粘贴。','err');
+      return;
+    }
     try{ convert(document.getElementById('raw').value); }
     catch(e){ setMsg('转换失败：'+e.message,'err'); }
     return;
@@ -481,6 +548,7 @@ function runConvert(){
       setMsg('自动拉取失败（'+e.message+'）。订阅服务未放行本站来源：切到「粘贴内容」，或按页面底部说明配置白名单。','err');
     });
 }
+document.getElementById('raw').addEventListener('input',checkPasteUrl);
 </script>
 </body>
 </html>

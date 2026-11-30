@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>转换链接 · 第 2 步 · 跨境工具箱</title>
+<link rel="stylesheet" href="wizard.css">
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="./link-converter.html">← 返回第 1 步</a>
+
+  <div class="hd">
+    <div class="ico">📥</div>
+    <h1>转换链接</h1>
+    <p>订阅服务器强制下载文件，所以这一步是下载，不是打开网页</p>
+  </div>
+
+  <div class="steps">
+    <div class="st done"><i>✓</i> 粘贴地址</div><div class="ln"></div>
+    <div class="st on"><i>2</i> 下载配置</div><div class="ln"></div>
+    <div class="st"><i>3</i> 转换完成</div>
+  </div>
+
+  <div class="panel">
+    <h2>第 2 步 · 下载配置文件</h2>
+    <div class="sub">使用的是你第 1 步粘贴的地址</div>
+    <div class="urlbox" id="urlBox"></div>
+
+    <button class="btn big" onclick="downloadCfg()">下载配置文件 ↓</button>
+    <div class="row">
+      <a class="btn gh sm" id="manual" href="#" target="_blank" rel="noopener">点这里手动下载 ↗</a>
+    </div>
+
+    <div class="tip">
+      <b>下载后是什么？</b>　浏览器会下载一个 <b>leo.yaml</b> 或 <b>leo.json</b> 文件，<b>不用打开它</b>。<br>
+      找不到文件？按 <b>Ctrl+J</b> 打开浏览器下载记录，就能看到刚下载的文件。
+    </div>
+
+    <button class="btn big" onclick="location.href='step3.html'">下一步：选中文件，自动转换 →</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="foot">© 2026 跨境工具箱 · 三步完成 · 本地处理不上传</div>
+</div>
+
+<script>
+function getUrl(){
+  let u='';
+  try{ u=localStorage.getItem('qz_sub_url')||''; }catch(e){}
+  if(!u){ const p=new URLSearchParams(location.search).get('u')||''; if(p) u=p; }
+  return u;
+}
+const U=getUrl();
+if(!U){ location.replace('./link-converter.html'); }
+else{
+  document.getElementById('urlBox').textContent=U;
+  document.getElementById('manual').href=U;
+}
+function downloadCfg(){
+  if(!U){ document.getElementById('msg').textContent='请先回到第 1 步粘贴订阅地址'; return; }
+  const a=document.createElement('a');
+  a.href=U; a.download='leo.yaml';
+  document.body.appendChild(a); a.click(); a.remove();
+  document.getElementById('msg').className='msg ok';
+  document.getElementById('msg').textContent='已开始下载。下一步选中这个文件就行，不用打开它。';
+}
+</script>
+</body>
+</html>

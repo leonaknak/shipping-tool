@@ -4,8 +4,26 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<title>转换链接 · 第 1 步 · 跨境工具箱</title>
+<title>转换链接 · 跨境工具箱</title>
 <link rel="stylesheet" href="wizard.css">
+<script src="converter-core.js"></script>
+<style>
+  .flow{display:flex;flex-direction:column;gap:16px}
+  .blk{position:relative;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+    border-radius:20px;padding:26px 26px 26px 68px;transition:border-color .25s,background .25s}
+  .blk.on{border-color:rgba(167,139,250,.55);background:rgba(167,139,250,.09)}
+  .blk.done{border-color:rgba(110,231,183,.32)}
+  .blk .num{position:absolute;left:22px;top:26px;width:32px;height:32px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;
+    border:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.6)}
+  .blk.on .num{background:linear-gradient(120deg,#7c3aed,#6366f1);border-color:transparent;color:#fff}
+  .blk.done .num{background:rgba(110,231,183,.18);border-color:rgba(110,231,183,.5);color:#6ee7b7}
+  .blk h2{font-size:17px;font-weight:700;margin-bottom:5px}
+  .blk .sub{font-size:12.5px;color:rgba(255,255,255,.55);margin-bottom:18px}
+  .blk .msg{margin-top:12px}
+  #b3 .tip{margin:0}
+  @media(max-width:760px){.blk{padding:22px 18px 22px 58px}.blk .num{left:16px}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -17,29 +35,75 @@
     <p>把 Clash 订阅转成 v2rayN / v2rayNG / Shadowrocket 能用的格式</p>
   </div>
 
-  <div class="steps">
-    <div class="st on"><i>1</i> 粘贴地址</div><div class="ln"></div>
-    <div class="st"><i>2</i> 下载配置</div><div class="ln"></div>
-    <div class="st"><i>3</i> 转换完成</div>
+  <div class="flow">
+
+    <section class="blk on" id="b1">
+      <div class="num" id="n1">1</div>
+      <h2>粘贴订阅地址</h2>
+      <div class="sub">就是你平时复制给 Clash Verge 的那条 <b>https://...</b> 链接</div>
+      <input type="text" id="subUrl" placeholder="https://commander.1379to2026.link/public/airport/sub/...">
+      <div class="row" style="justify-content:flex-start">
+        <button class="btn" onclick="doDownload()">下载配置文件 ↓</button>
+      </div>
+      <div class="tip">
+        机场后台 → 订阅地址 / 一键导入 → 复制 Clash 订阅链接。地址里带你的凭证，本页只在本地处理，不上传。
+      </div>
+      <div class="msg" id="msg1"></div>
+    </section>
+
+    <section class="blk" id="b2">
+      <div class="num" id="n2">2</div>
+      <h2>选中刚下载的文件</h2>
+      <div class="sub">浏览器会下载 <b>leo.yaml</b> 或 <b>leo.json</b>，不用打开它</div>
+      <div class="drop" id="drop" onclick="document.getElementById('file').click()">
+        <div class="dz">📄</div>
+        <b>点击这里选择文件</b>
+        <span>也可以把文件直接拖进来</span>
+      </div>
+      <input type="file" id="file" accept=".yaml,.yml,.json,.txt" style="display:none">
+      <div class="tip">找不到文件？按 <b>Ctrl+J</b> 打开浏览器下载记录，里面就有刚下载的文件。</div>
+      <div class="msg" id="msg2"></div>
+      <details class="more">
+        <summary>文件找不到？点这里手动粘贴配置内容</summary>
+        <textarea id="manual" placeholder="用记事本打开下载的 leo.yaml / leo.json，全选复制，粘到这里"></textarea>
+        <div class="row"><button class="btn sm" onclick="runManual()">转换这段内容</button></div>
+      </details>
+    </section>
+
+    <section class="blk" id="b3">
+      <div class="num" id="n3">3</div>
+      <h2>转换结果</h2>
+      <div class="sub">选完文件自动生成，复制对应格式到客户端即可</div>
+      <div class="tip" id="before">完成第 ② 步后，结果会自动出现在这里。</div>
+      <div id="results" style="display:none">
+        <div class="sec-t">转换结果 <span style="font-size:12px;font-weight:400;color:rgba(255,255,255,.45)" id="cnt"></span></div>
+        <div class="grid" id="cards"></div>
+        <div class="tip" style="margin-top:18px">
+          <b>怎么用？</b>　v2rayN / v2rayNG 复制订阅文本，在软件里按 <b>Ctrl+V</b> 从剪贴板导入；
+          Shadowrocket 复制那行一键链接；v2ray / Xray 把 config.json 存成文件。
+        </div>
+      </div>
+      <div class="row" style="justify-content:flex-start;display:none" id="resetRow">
+        <button class="btn gh sm" onclick="restart()">重新开始</button>
+      </div>
+    </section>
+
   </div>
 
-  <div class="panel">
-    <h2>第 1 步 · 把订阅地址粘到这里</h2>
-    <div class="sub">就是你平时复制给 Clash Verge 的那条 <b>https://...</b> 链接</div>
-    <label class="fl">订阅地址</label>
-    <input type="text" id="subUrl" placeholder="https://commander.1379to2026.link/public/airport/sub/...">
-    <div class="tip">
-      <b>在哪找这条链接？</b>　机场后台 → 订阅地址 / 一键导入 → 复制 Clash 订阅链接。<br>
-      地址里带你的凭证，本页只在本地处理，不会上传到任何服务器。
-    </div>
-    <button class="btn big" onclick="go()">下一步：下载配置 →</button>
-    <div class="msg" id="msg"></div>
-  </div>
-
-  <div class="foot">© 2026 跨境工具箱 · 三步完成 · 本地处理不上传</div>
+  <div class="foot">© 2026 跨境工具箱 · 三步一页 · 本地处理不上传</div>
 </div>
 
 <script>
+function setMsg(t,cls){ const m=document.getElementById('msg2'); m.className='msg '+(cls||''); m.textContent=t; }
+function mark(step){
+  for(let i=1;i<=3;i++){
+    const b=document.getElementById('b'+i), n=document.getElementById('n'+i);
+    b.classList.remove('on','done');
+    if(i<step){ b.classList.add('done'); n.textContent='✓'; }
+    else if(i===step){ b.classList.add('on'); n.textContent=String(i); }
+    else n.textContent=String(i);
+  }
+}
 function pickSubUrl(text){
   const s=String(text||'').trim();
   if(!s) return '';
@@ -53,18 +117,58 @@ function pickSubUrl(text){
   }
   return hits.sort((a,b)=>b.length-a.length)[0]||'';
 }
-function go(){
-  const u=pickSubUrl(document.getElementById('subUrl').value);
-  const m=document.getElementById('msg');
-  if(!u){ m.className='msg err'; m.textContent='没识别到订阅地址，请检查是否粘贴了完整的 https:// 链接。'; return; }
-  document.getElementById('subUrl').value=u;
-  try{ localStorage.setItem('qz_sub_url',u); }
-  catch(e){ /* 隐私模式下禁用存储时，退回到地址栏传参 */ }
-  let target='step2.html';
-  try{ if(!localStorage.getItem('qz_sub_url')) target='step2.html?u='+encodeURIComponent(u); }catch(e){ target='step2.html?u='+encodeURIComponent(u); }
-  location.href=target;
+let U='';
+function doDownload(){
+  U=pickSubUrl(document.getElementById('subUrl').value);
+  const m=document.getElementById('msg1');
+  if(!U){ m.className='msg err'; m.textContent='没识别到订阅地址，请检查是否粘贴了完整的 https:// 链接。'; return; }
+  document.getElementById('subUrl').value=U;
+  const a=document.createElement('a'); a.href=U; a.download='leo.yaml';
+  document.body.appendChild(a); a.click(); a.remove();
+  m.className='msg ok'; m.textContent='已开始下载，到下面第 ② 步选中这个文件。';
+  mark(2);
+  document.getElementById('b2').scrollIntoView({behavior:'smooth',block:'center'});
 }
-document.getElementById('subUrl').addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
+function runText(text,name){
+  try{
+    convert(text);
+    document.getElementById('before').style.display='none';
+    document.getElementById('resetRow').style.display='flex';
+    setMsg('转换完成 · 文件「'+(name||'配置')+'」已解析','ok');
+    mark(3);
+    document.getElementById('b3').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    setMsg('解析失败：'+e.message+'。确认选的是第 ① 步下载的 leo.yaml / leo.json，不是订阅地址本身。','err');
+  }
+}
+function runManual(){ runText(document.getElementById('manual').value,'手动粘贴'); }
+function restart(){
+  U='';
+  document.getElementById('subUrl').value='';
+  document.getElementById('manual').value='';
+  document.getElementById('file').value='';
+  document.getElementById('msg1').textContent='';
+  document.getElementById('msg2').textContent='';
+  document.getElementById('results').style.display='none';
+  document.getElementById('before').style.display='';
+  document.getElementById('resetRow').style.display='none';
+  mark(1);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+const fi=document.getElementById('file'), drop=document.getElementById('drop');
+fi.addEventListener('change',function(){
+  const f=fi.files&&fi.files[0]; if(!f) return;
+  const r=new FileReader(); r.onload=function(){ runText(String(r.result||''),f.name); };
+  r.onerror=function(){ setMsg('读取文件失败，请重新选择','err'); };
+  r.readAsText(f);
+});
+['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.add('over'); }); });
+['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.remove('over'); }); });
+drop.addEventListener('drop',function(e){
+  const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(!f) return;
+  const r=new FileReader(); r.onload=function(){ runText(String(r.result||''),f.name); }; r.readAsText(f);
+});
+document.getElementById('subUrl').addEventListener('keydown',function(e){ if(e.key==='Enter') doDownload(); });
 </script>
 </body>
 </html>

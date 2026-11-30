@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>转换链接 · 第 3 步 · 跨境工具箱</title>
+<link rel="stylesheet" href="wizard.css">
+<script src="converter-core.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="./step2.html">← 返回第 2 步</a>
+
+  <div class="hd">
+    <div class="ico">✅</div>
+    <h1>转换链接</h1>
+    <p>最后一步：选文件，自动生成 4 种客户端格式</p>
+  </div>
+
+  <div class="steps">
+    <div class="st done"><i>✓</i> 粘贴地址</div><div class="ln"></div>
+    <div class="st done"><i>✓</i> 下载配置</div><div class="ln"></div>
+    <div class="st on"><i>3</i> 转换完成</div>
+  </div>
+
+  <div class="panel" id="picker">
+    <h2>第 3 步 · 选中刚下载的文件</h2>
+    <div class="sub">就是第 2 步下载的 <b>leo.yaml</b> 或 <b>leo.json</b>，不用打开它</div>
+    <div class="drop" id="drop" onclick="document.getElementById('file').click()">
+      <div class="dz">📄</div>
+      <b>点击这里选择文件</b>
+      <span>也可以把文件直接拖进来</span>
+    </div>
+    <input type="file" id="file" accept=".yaml,.yml,.json,.txt" style="display:none">
+    <div class="msg" id="msg"></div>
+    <div class="row">
+      <button class="btn gh sm" onclick="document.getElementById('file').click()">重新选择文件</button>
+      <button class="btn gh sm" onclick="restart()">从头开始</button>
+    </div>
+    <details class="more">
+      <summary>文件找不到？点这里手动粘贴配置内容</summary>
+      <textarea id="manual" placeholder="用记事本打开下载的 leo.yaml / leo.json，全选复制，粘到这里"></textarea>
+      <div class="row"><button class="btn sm" onclick="runManual()">转换这段内容</button></div>
+    </details>
+  </div>
+
+  <div id="results" style="display:none">
+    <div class="sec-t">转换结果 <span style="font-size:12px;font-weight:400;color:rgba(255,255,255,.45)" id="cnt"></span></div>
+    <div class="grid" id="cards"></div>
+    <div class="tip" style="margin-top:20px">
+      <b>怎么用？</b>　v2rayN / v2rayNG 复制上面那段订阅文本，在软件里按 <b>Ctrl+V</b> 从剪贴板导入；
+      Shadowrocket 点「下载为 .txt」后复制那行链接；v2ray / Xray 把 config.json 存成文件即可。
+    </div>
+  </div>
+
+  <div class="foot">© 2026 跨境工具箱 · 三步完成 · 本地处理不上传</div>
+</div>
+
+<script>
+function setMsg(t,cls){ const m=document.getElementById('msg'); m.className='msg '+(cls||''); m.textContent=t; }
+function runText(text,name){
+  try{
+    convert(text);
+    setMsg('转换完成 · 文件「'+(name||'配置')+'」已解析','ok');
+    document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    setMsg('解析失败：'+e.message+'。确认选的是第 2 步下载的 leo.yaml / leo.json，不是订阅地址本身。','err');
+  }
+}
+function runManual(){ runText(document.getElementById('manual').value,'手动粘贴'); }
+function restart(){
+  try{ localStorage.removeItem('qz_sub_url'); }catch(e){}
+  location.href='./link-converter.html';
+}
+const fi=document.getElementById('file'), drop=document.getElementById('drop');
+fi.addEventListener('change',function(){
+  const f=fi.files&&fi.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=function(){ runText(String(r.result||''),f.name); };
+  r.onerror=function(){ setMsg('读取文件失败，请重新选择','err'); };
+  r.readAsText(f);
+});
+['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.add('over'); }); });
+['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.remove('over'); }); });
+drop.addEventListener('drop',function(e){
+  const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=function(){ runText(String(r.result||''),f.name); };
+  r.readAsText(f);
+});
+</script>
+</body>
+</html>

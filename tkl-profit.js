@@ -96,7 +96,22 @@ const ZH2EN = {
   "消毒": ["disinfectant", "household", "health"],
   "蓝牙": ["bluetooth", "audio", "mobile accessories"],
   "婴儿食品": ["baby food", "baby"],
-  "头盔": ["helmet", "sport", "safety"]
+  "头盔": ["helmet", "sport", "safety"],
+  "电视": ["tv", "television"],
+  "书桌": ["desk", "tables & desks", "office furniture"],
+  "办公桌": ["desk", "tables & desks", "office furniture"],
+  "餐桌": ["dining table", "tables & desks", "furniture"],
+  "茶几": ["coffee table", "furniture", "tables & desks"],
+  "衣柜": ["wardrobe", "armoires & wardrobes", "furniture"],
+  "鞋柜": ["shoe cabinet", "cabinet", "furniture"],
+  "书架": ["bookshelf", "shelving", "furniture"],
+  "椅子": ["chair", "chairs & seating", "furniture"],
+  "床垫": ["mattress", "bed", "furniture"],
+  "充电宝": ["power bank", "powerbank", "portable charger"],
+  "移动电源": ["power bank", "powerbank"],
+  "笔记本电脑": ["laptop", "notebook", "computers"],
+  "笔记本": ["laptop", "notebook", "computers"],
+  "路由器": ["router", "networking", "electronics"]
 };
 const EN_EXPAND = {
   "cabinet": "cabinet storage furniture", "stand": "stand mount furniture",
@@ -105,6 +120,82 @@ const EN_EXPAND = {
   "headphones": "headphones headsets audio", "monitor": "monitor displays computers",
   "speaker": "speakers audio home audio", "camera": "cameras photography video"
 };
+/* 属性域消歧：电视柜属家具而非电器，避免被"电视"字面误导 */
+const DOMAIN_SIGNATURES = {
+  furniture: ["furniture","sofa","couch","bed","desk","table","chair","cabinet","stand","shelving","wardrobe","armoire","mattress","homeware","entertainment center","coffee table","bookshelf","dining","living room"],
+  electronics: ["tv","television","audio","amplifier","speaker","headphone","monitor","camera","laptop","computer","phone","mobile","gaming","console","electronic","projector"],
+  beauty: ["beauty","cosmetic","shampoo","hair care","skin care","fragrance","makeup","lotion","conditioner"],
+  health: ["health","medical","blood pressure","thermometer","oximeter","vitamin"],
+  baby: ["baby","nappy","nappies","toddler","infant","stroller"],
+  food: ["food","grocery","snack","beverage","liquor","wine","coffee","tea","sauce"],
+  clothing: ["clothing","apparel","fashion","shoe","footwear","bag","jewellery","watch"],
+  sports: ["sport","fitness","outdoor","camping","cycling","bicycle","exercise"],
+  auto: ["automotive","car parts","vehicle","motorcycle","tyre","tire"]
+};
+const PRODUCT_HINTS = {
+  "电视": ["electronics", ["tv","television"]],
+  "电视柜": ["furniture", ["entertainment center","tv stand","tv unit","furniture","living room"]],
+  "电视架": ["furniture", ["tv stand","tv mount","mounts & brackets","stand"]],
+  "书桌": ["furniture", ["tables & desks","desk","office furniture","workstation"]],
+  "办公桌": ["furniture", ["tables & desks","desk","office furniture"]],
+  "餐桌": ["furniture", ["dining table","tables & desks","furniture"]],
+  "茶几": ["furniture", ["coffee table","tables & desks","furniture"]],
+  "衣柜": ["furniture", ["wardrobe","armoires","furniture"]],
+  "鞋柜": ["furniture", ["cabinet","storage","furniture"]],
+  "书架": ["furniture", ["shelving","bookshelf","storage","furniture"]],
+  "椅子": ["furniture", ["chairs & seating","chair","furniture"]],
+  "床垫": ["furniture", ["mattress","bed","furniture"]],
+  "沙发": ["furniture", ["sofas","furniture","living"]],
+  "家具": ["furniture", ["furniture","homeware","living room"]],
+  "充电宝": ["electronics", ["power bank","powerbank","portable charger"]],
+  "移动电源": ["electronics", ["power bank","powerbank"]],
+  "洗发水": ["beauty", ["shampoo","hair care"]],
+  "护发素": ["beauty", ["conditioner","hair care"]],
+  "面膜": ["beauty", ["skin care","masks"]],
+  "血压计": ["health", ["blood pressure","medical"]],
+  "婴儿推车": ["baby", ["stroller","baby"]],
+  "儿童自行车": ["sports", ["bicycle","bike","cycling"]],
+  "自行车": ["sports", ["bicycle","bike","cycling"]],
+  "tv stand": ["furniture", ["entertainment center","tv stand","furniture"]],
+  "tv cabinet": ["furniture", ["entertainment center","tv stand","furniture"]],
+  "desk": ["furniture", ["tables & desks","desk","office furniture"]],
+  "power bank": ["electronics", ["power bank","powerbank"]],
+  "shampoo": ["beauty", ["shampoo","hair care"]]
+};
+const PRODUCT_CORE = {
+  "电视柜": ["entertainment center","tv stand"], "电视架": ["tv stand","mounts & brackets"],
+  "电视": ["televisions","television"], "书桌": ["desk"], "办公桌": ["desk"],
+  "餐桌": ["dining table","tables & desks"], "茶几": ["coffee table"], "衣柜": ["wardrobe","armoires"],
+  "椅子": ["chairs & seating","chair"], "床垫": ["mattress"], "沙发": ["sofa"], "家具": ["furniture"],
+  "充电宝": ["power bank","powerbank"], "移动电源": ["power bank","powerbank"],
+  "洗发水": ["shampoo"], "护发素": ["conditioner"], "血压计": ["blood pressure","health care"],
+  "tv stand": ["tv stand","entertainment center"], "desk": ["desk"],
+  "power bank": ["power bank","powerbank"], "shampoo": ["shampoo"]
+};
+function getProductHint(name) {
+  const nm = String(name || '').trim(), low = _norm(nm);
+  const keys = Object.keys(PRODUCT_HINTS).sort((a, b) => b.length - a.length);
+  for (const key of keys) {
+    if (nm.includes(key) || (/[a-z]/.test(key) && low.includes(key))) return PRODUCT_HINTS[key];
+  }
+  return [null, []];
+}
+function getProductCore(name) {
+  const nm = String(name || '').trim(), low = _norm(nm);
+  const keys = Object.keys(PRODUCT_CORE).sort((a, b) => b.length - a.length);
+  for (const key of keys) {
+    if (nm.includes(key) || (/[a-z]/.test(key) && low.includes(key))) return PRODUCT_CORE[key];
+  }
+  return [];
+}
+function detectDomains(text) {
+  const low = _norm(text), out = {};
+  for (const [dom, sigs] of Object.entries(DOMAIN_SIGNATURES)) {
+    const n = sigs.filter(s => low.includes(s)).length;
+    if (n) out[dom] = n;
+  }
+  return out;
+}
 const EN2ZH_FALLBACK = [
   ["data storage", "数据存储"], ["tool storage", "工具收纳"], ["storage & shelving", "储物架"],
   ["cabinets & storage", "柜类收纳"], ["storage & organization", "收纳整理"], ["water storage", "储水容器"],
@@ -174,13 +265,26 @@ const FBT_GROUP_KW = {
 const _norm = (s) => String(s == null ? '' : s).toLowerCase().trim().replace(/\s+/g, ' ');
 function _tokens(name) {
   const nm = String(name || '').trim(), low = _norm(nm), toks = new Set();
-  for (const [zh, ens] of Object.entries(ZH2EN)) {
-    if (nm.includes(zh)) {
-      toks.add(zh);
-      for (const e of ens) {
-        toks.add(e);
-        for (const w of (EN_EXPAND[e] || '').split(' ')) if (w) toks.add(w);
+  const consumed = new Array(nm.length).fill(false);
+  // 中文最长匹配优先，避免长词被拆成短词的错误属性（电视柜!=电视）
+  const zhKeys = Object.keys(ZH2EN).sort((a, b) => b.length - a.length);
+  for (const zh of zhKeys) {
+    const ens = ZH2EN[zh];
+    let start = 0;
+    while (start <= nm.length - zh.length) {
+      const i = nm.indexOf(zh, start);
+      if (i < 0) break;
+      let occupied = false;
+      for (let k = i; k < i + zh.length; k++) if (consumed[k]) { occupied = true; break; }
+      if (!occupied) {
+        for (let k = i; k < i + zh.length; k++) consumed[k] = true;
+        toks.add(zh);
+        for (const e of ens) {
+          toks.add(e);
+          for (const w of (EN_EXPAND[e] || '').split(' ')) if (w) toks.add(w);
+        }
       }
+      start = i + zh.length;
     }
   }
   for (const w of (low.match(/[a-z]{2,}/g) || [])) toks.add(w);
@@ -225,14 +329,36 @@ function checkRegulated(nameEn, nameZh = '') {
 }
 function recommendCategories(name, limit = 5) {
   const toks = _tokens(name), cands = new Map();
+  const [pDomain, phrases] = getProductHint(name), coreWords = getProductCore(name);
+  // 相关度打分：属性域 + 精确词组 + 核心词，替代原来单纯按佣金排序
+  const relevance = (text, base, enName) => {
+    const low = _norm(text), enLow = _norm(enName || '');
+    let s = base, phraseHit = false;
+    for (const cw of coreWords) if (enLow.includes(cw)) { s += 40; phraseHit = true; }
+    for (const ph of phrases) {
+      if (low.includes(ph)) {
+        s += 12; phraseHit = true;
+        if (ph === 'tv stand' || ph === 'entertainment center') s += 4;
+      }
+    }
+    if (base === 0 && !phraseHit) return 0;
+    if (pDomain) {
+      const doms = detectDomains(low), hit = doms[pDomain] || 0;
+      if (hit) s += 6 * Math.min(hit, 3);
+      const conflict = { furniture: ['electronics'], beauty: ['electronics', 'furniture'], baby: ['electronics'] }[pDomain] || [];
+      if (!hit && conflict.some(c => (doms[c] || 0) >= 1)) s -= 10;
+    }
+    return s;
+  };
   for (const f of (D.fees || [])) {
     const sub = _norm(f[1]);
     if (!sub || ['other', 'accessories', 'sets', 'tools'].includes(sub)) continue;
-    let score = 0;
-    for (const t of toks) if (t && (t === sub || sub.includes(t) || t.includes(sub))) score += (t.length >= 4 ? 3 : 1);
+    let base = 0;
+    for (const t of toks) if (t && (t === sub || (t.length >= 3 && sub.includes(t)) || (sub.length >= 4 && t.includes(sub)))) base += (t.length >= 4 ? 3 : 1);
+    const score = relevance(f[0] + ' ' + f[1], base, f[1]);
     if (score > 0) {
       const key = f[1], old = cands.get(key);
-      if (!old || f[2] < old.fee) {
+      if (!old || score > old.score || (score === old.score && f[2] < old.fee)) {
         cands.set(key, { en: f[1], zh: '', fee: f[2], compliance: '', source: 'success_fee', score, category: f[0] });
       }
     }
@@ -240,11 +366,13 @@ function recommendCategories(name, limit = 5) {
   for (const c of (D.categories || [])) {
     const main = _norm(c[0]);
     if (!main) continue;
-    let score = 0;
-    for (const t of toks) if (t && (t === main || (t.length >= 3 && main.includes(t)))) score += (t.length >= 4 ? 2 : 1);
+    let base = 0;
+    const text = [c[1], c[2], c[0], c[3]].join(' ');
+    for (const t of toks) if (t && (t === main || (t.length >= 3 && text.includes(t)))) base += (t.length >= 4 ? 2 : 1);
+    const score = relevance(text, base, c[0]);
     if (score > 0) {
       const old = cands.get(c[0]);
-      if (!old || old.score < score) {
+      if (!old || score > old.score) {
         cands.set(c[0], { en: c[0], zh: '', fee: null, compliance: c[4] || '', source: 'category_tree', score, category: '' });
       }
     }
@@ -264,7 +392,7 @@ function recommendCategories(name, limit = 5) {
     v.path = buildCategoryPath(v.en, v.category || '', v.source);
   }
   return [...cands.values()].sort((a, b) =>
-    (a.fee - b.fee) || (b.score - a.score) || ((a.compliance !== '' ? 1 : 0) - (b.compliance !== '' ? 1 : 0))
+    (b.score - a.score) || (a.fee - b.fee) || ((a.compliance !== '' ? 1 : 0) - (b.compliance !== '' ? 1 : 0))
   ).slice(0, limit);
 }
 function cargoMatch(productName) {

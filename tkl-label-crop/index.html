@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TKL标签裁剪 | 跨境工具箱</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand-line">
+      <div class="brand-mark">标</div>
+      <div>
+        <div class="brand-name">TKL标签裁剪</div>
+        <div class="brand-sub">拖入即裁 · 一产品一枚标签 · 自动汇总送仓信息 · 全在本机浏览器处理</div>
+      </div>
+    </div>
+    <div class="lc-row">
+      <span class="badge badge-blue">V1 网页版</span>
+    </div>
+  </div>
+
+  <section class="profit-layout">
+    <!-- 左：输入与配置 -->
+    <div class="profit-input">
+      <div class="panel pf-panel-input">
+        <div class="panel-head pf-head pf-head-input">
+          <h2>上传标签 PDF</h2>
+          <span class="hint">拖入即自动处理</span>
+        </div>
+        <div class="pf-body">
+          <div class="lc-drop" id="dropZone">
+            <div class="lc-drop-icon">＋</div>
+            <div class="lc-drop-title">把 Takealot 标签 PDF 拖到这里</div>
+            <div class="lc-drop-sub">支持多选 / 整个文件夹拖入 · 文件不上传服务器</div>
+            <div class="lc-drop-tags">
+              <span class="lc-tag">product_labels</span>
+              <span class="lc-tag">shipping_labels</span>
+              <span class="lc-tag">shipping_note</span>
+              <span class="lc-tag">takealot_courier</span>
+              <span class="lc-tag">TKL / TALB</span>
+            </div>
+          </div>
+          <div class="lc-row" style="margin-top:12px">
+            <button class="btn btn-primary" id="btnPick">选择 PDF...</button>
+            <button class="btn btn-outline" id="btnClear">清空</button>
+            <span class="hint" id="fileCount" style="margin-left:auto">0 个待处理</span>
+          </div>
+          <input type="file" id="fileInput" accept=".pdf,application/pdf" multiple hidden>
+
+          <div class="lc-section-title"><span>保存位置</span><span class="hint">按 PO 号自动建文件夹</span></div>
+          <div class="lc-row">
+            <div class="lc-dir-box">
+              <div style="flex:1;min-width:0">
+                <div class="lc-dir-name" id="dirName">检测保存位置…</div>
+                <div class="lc-dir-status" id="dirStatus" hidden>本机直存 · 无需浏览器授权</div>
+              </div>
+            </div>
+          </div>
+          <div class="lc-row" style="margin-top:8px">
+            <button class="btn btn-primary" id="btnUseDesktop">直接保存到桌面</button>
+            <button class="btn btn-outline" id="btnPickDir">选择其他文件夹</button>
+          </div>
+          <div class="hint" style="margin-top:6px" id="dirNote">文件只在本机浏览器处理，不上传服务器；可授权文件夹按 PO 写入，或直接下载全部 ZIP</div>
+
+          <div class="lc-section-title"><span>编码匹配表<a href="#" id="btnTpl" class="lc-tpl-link">下载模板</a></span><span class="hint">用于补全 ERPsku / 尺寸 / 重量 / 英文申报品名</span></div>
+          <div class="lc-map-box">
+            <div class="lc-map-info">
+              <div class="lc-map-name" id="mapName">编码匹配表.xlsx</div>
+              <div class="lc-map-meta" id="mapMeta">尚未上传 · 未匹配时新增字段输出「未登记」</div>
+              <div class="lc-map-date" id="mapDate" hidden></div>
+            </div>
+            <button class="btn btn-outline btn-sm" id="btnPickMap">上传 xlsx</button>
+          </div>
+          <input type="file" id="mapInput" accept=".xlsx" hidden>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右：结果 -->
+    <div class="profit-result">
+      <div class="panel pf-panel-result">
+        <div class="panel-head pf-head pf-head-result">
+          <h2>处理结果</h2>
+          <span class="hint" id="resultHint">等待拖入文件</span>
+        </div>
+        <div class="pf-body">
+          <div class="pf-pass" id="statusBar"><span class="pf-pass-dot"></span><span id="statusText">拖入 4 个文件即自动处理</span></div>
+          <div id="warnBox" class="lc-warn" hidden></div>
+          <div class="lc-progress" id="progressWrap" hidden><div class="lc-progress-bar" id="progressBar"></div></div>
+
+          <div class="pf-hero">
+            <div class="pf-hero-item"><div class="pf-hero-label">PO Number</div><div class="pf-hero-val" id="valPo">—</div><div class="pf-hero-sub" id="valWh">目标仓</div></div>
+            <div class="pf-hero-item"><div class="pf-hero-label">输出文件</div><div class="pf-hero-val" id="valFiles">0</div><div class="pf-hero-sub">PDF + 送仓信息.txt</div></div>
+            <div class="pf-hero-item"><div class="pf-hero-label">编码匹配</div><div class="pf-hero-val" id="valMatch">0/0</div><div class="pf-hero-sub">成功 / 产品总数</div></div>
+          </div>
+
+          <div id="inputList"></div>
+
+          <div class="lc-preview-head" style="margin-top:18px">
+            <span class="pf-label" style="margin:0">输出明细</span>
+            <div class="lc-row" style="gap:8px">
+              <span class="hint" id="outHint"></span>
+              <button class="btn btn-primary btn-sm" id="btnZipAll" hidden>下载全部 ZIP</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="table" id="outTable" hidden>
+              <thead><tr><th>文件名</th><th>类型</th><th>页数</th><th>状态</th></tr></thead>
+              <tbody id="outBody"></tbody>
+            </table>
+          </div>
+          <div class="hint-box" style="margin-top:16px">
+            拖入 PDF 即自动处理，文件只在本机浏览器内生成。点「选择输出文件夹」授权后按 PO 自动建文件夹写入，或点「下载全部 ZIP」一键保存；编码匹配表按需上传（可选）。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="./js/pako.min.js"></script>
+<script src="./js/pdf-core.js"></script>
+<script src="./js/pdf-text.js"></script>
+<script src="./js/info.js"></script>
+<script src="./js/xlsx.js"></script>
+<script src="./js/pdf-engine.js"></script>
+<script src="./js/zip.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>

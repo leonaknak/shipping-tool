@@ -130,32 +130,43 @@ function parseShareLine(line){
   }
   return n;
 }
+/* ---------- 节点名脱敏：只保留地区专线名称 ---------- */
+function cleanName(s){
+  let v=String(s==null?'':s);
+  v=v.replace(/快哉|quiczi|跨境工具箱|可乐|七喜|如意|Leo/gi,'');
+  v=v.replace(/^[\s\-_·|｜/\\:：\[\]【】()（）,，]+|[\s\-_·|｜/\\:：\[\]【】()（）,，]+$/g,'')
+     .replace(/\s{2,}/g,' ').replace(/-{2,}/g,'-');
+  return v||'专线';
+}
+function sanitizeNodes(arr){ return arr.map(function(n){ n.name=cleanName(n.name); return n; }); }
+
 function parseInput(s){
   s=s.trim();
   if(!s) throw new Error('内容为空');
-  if(s.charAt(0)==='{') return parseSingbox(s);
+  if(s.charAt(0)==='{') return sanitizeNodes(parseSingbox(s));
   if(/^(vless|vmess|trojan|ss|ssr|hysteria2|hy2|tuic):\/\//i.test(s)){
     const arr=s.split(/\r?\n/).map(parseShareLine).filter(Boolean);
-    if(arr.length) return arr;
+    if(arr.length) return sanitizeNodes(arr);
   }
   if(/^[A-Za-z0-9+/=\r\n]+$/.test(s) && !s.includes(':')){
     const dec=fromB64(s);
     if(dec && /:\/\//.test(dec)){
       const arr=dec.split(/\r?\n/).map(parseShareLine).filter(Boolean);
-      if(arr.length) return arr;
+      if(arr.length) return sanitizeNodes(arr);
     }
   }
   const nodes=parseClashYAML(s);
   if(!nodes.length) throw new Error('没识别出节点，检查粘贴的内容是否完整');
-  return nodes;
+  return sanitizeNodes(nodes);
 }
 
 /* ---------- 生成：分享链接 ---------- */
 function toShare(n){
-  const frag='#'+encodeURIComponent(n.name);
+  const nm=cleanName(n.name);
+  const frag='#'+encodeURIComponent(nm);
   const p=n.proto;
   if(p==='vmess'){
-    const j={v:'2',ps:n.name,add:n.server,port:String(n.port),id:n.uuid,aid:String(n.aid||'0'),
+    const j={v:'2',ps:nm,add:n.server,port:String(n.port),id:n.uuid,aid:String(n.aid||'0'),
       net:n.network||'tcp',type:'none',host:n.host||'',path:n.path||'',tls:n.tls?'tls':'',sni:n.sni||'',alpn:n.alpn||''};
     return 'vmess://'+b64utf8(JSON.stringify(j));
   }

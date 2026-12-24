@@ -179,6 +179,25 @@
     });
   }
 
+  async function idbDel(k) {
+    const d = await idb();
+    return new Promise((res, rej) => {
+      const tx = d.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(k);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  }
+  async function idbKeys() {
+    const d = await idb();
+    return new Promise((res, rej) => {
+      const tx = d.transaction(IDB_STORE, 'readonly');
+      const q = tx.objectStore(IDB_STORE).getAllKeys();
+      q.onsuccess = () => res(q.result || []);
+      q.onerror = () => rej(q.error);
+    });
+  }
+
   let _saveTimer = null, _saving = false, _imgDirty = false;
   function queueSave(opts) {
     if (opts && opts.images) _imgDirty = true;
@@ -225,6 +244,7 @@
           console.warn('[tklops] 读取本地数据失败，使用空库：', e);
         }
         setTimeout(() => { autoRefreshRate(); }, 60);
+        setTimeout(() => { backupAutoCheck().catch(() => {}); }, 1800);
         return DB;
       })();
     }
@@ -1328,41 +1348,130 @@
     DB = base;
     await flushSave();
   }
-  function injectBackupUI() {
-    const foot = document.getElementById('sideFoot');
-    if (!foot || document.getElementById('sfBackup')) return;
-    const box = document.createElement('div');
-    box.id = 'sfBackup';
-    box.className = 'sf-backup';
-    box.innerHTML = '<a href="javascript:void(0)" data-act="export" data-tip="导出当前浏览器里的全部数据为 JSON 备份（不含缩略图），可在其他电脑恢复">备份数据</a>' +
-      '<span>·</span><a href="javascript:void(0)" data-act="import" data-tip="选择之前导出的 JSON 备份文件，覆盖恢复本机数据">恢复数据</a>' +
-      '<input type="file" id="sfBackupFile" accept=".json,application/json" hidden>';
-    const tip = foot.querySelector('.side-foot-tip');
-    if (tip) foot.insertBefore(box, tip); else foot.appendChild(box);
-    box.addEventListener('click', (e) => {
-      const a = e.target.closest ? e.target.closest('a[data-act]') : null;
-      if (!a) return;
-      if (a.dataset.act === 'export') exportBackup();
-      else {
-        const inp = box.querySelector('#sfBackupFile');
-        inp.value = '';
-        inp.click();
-      }
-    });
-    box.querySelector('#sfBackupFile').addEventListener('change', async (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
-      try {
-        const txt = await f.text();
-        await importBackup(JSON.parse(txt));
-        flash('数据已恢复，正在刷新…');
-        setTimeout(() => location.reload(), 700);
-      } catch (err) {
-        alert('恢复失败：' + ((err && err.message) || err));
-      }
-      e.target.value = '';
-    });
+  /* ==================== 每日自动备份（03:00 / 保留 30 天 / IndexedDB） ==================== */
+  const BACKUP_PREFIX = 'backup:';
+  const BACKUP_DAYS = 30;
+  const BACKUP_KEYS = ['products', 'purchase', 'codes', 'barcodes', 'offers', 'sales', 'returns', 'uploads', 'seq'];
+
+  function backupSnapshot() {
+    const d = {};
+    BACKUP_KEYS.forEach((k) => { d[k] = DB[k]; });
+    d.settings = DB.settings;
+    return d;
   }
+  function backupCounts(d) {
+    const cnt = (o) => o ? (Array.isArray(o) ? o.length : Object.keys(o).length) : 0;
+    return {
+      products: cnt(d.products), sales: cnt(d.sales), offers: cnt(d.offers),
+      returns: cnt(d.returns), uploads: cnt(d.uploads), barcodes: cnt(d.barcodes),
+    };
+  }
+  function backupHasData() {
+    return Object.keys(DB.products || {}).length > 0 || Object.keys(DB.sales || {}).length > 0
+      || Object.keys(DB.offers || {}).length > 0 || Object.keys(DB.returns || {}).length > 0
+      || (DB.uploads || []).length > 0;
+  }
+  function backupDateDiff(from, to) {
+    const pa = String(from).split('-').map(Number), pb = String(to).split('-').map(Number);
+    return Math.round((Date.UTC(pb[0], pb[1] - 1, pb[2]) - Date.UTC(pa[0], pa[1] - 1, pa[2])) / 86400000);
+  }
+  async function backupRawList() {
+    const keys = (await idbKeys()).filter((k) => typeof k === 'string' && k.indexOf(BACKUP_PREFIX) === 0);
+    const out = [];
+    for (const k of keys) {
+      try {
+        const raw = await idbGet(k);
+        const obj = raw ? JSON.parse(raw) : null;
+        if (obj && obj.data && obj.date) out.push(obj);
+      } catch (e) { /* 跳过损坏的备份 */ }
+    }
+    out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    return out;
+  }
+  async function backupPrune() {
+    const today = todayStr();
+    const list = await backupRawList();
+    const keep = [];
+    for (const b of list) {
+      if (backupDateDiff(b.date, today) >= BACKUP_DAYS) { await idbDel(BACKUP_PREFIX + b.date); continue; }
+      keep.push(b);
+    }
+    for (const b of keep.slice(BACKUP_DAYS)) await idbDel(BACKUP_PREFIX + b.date);
+  }
+  function backupNotify() {
+    try { document.dispatchEvent(new CustomEvent('tklops:backup-change')); } catch (e) { /* ignore */ }
+  }
+  async function backupCreate(reason) {
+    await ensureDB();
+    const date = todayStr();
+    const data = backupSnapshot();
+    const rec = { date, created_at: nowStr(), reason: reason || 'manual', counts: backupCounts(data), size: 0, data };
+    let val = JSON.stringify(rec);
+    rec.size = (typeof Blob !== 'undefined') ? new Blob([val]).size : val.length;
+    val = JSON.stringify(rec);
+    await idbSet(BACKUP_PREFIX + date, val);
+    await backupPrune();
+    backupNotify();
+    return { date, created_at: rec.created_at, reason: rec.reason, size: rec.size, counts: rec.counts };
+  }
+  async function backupList() {
+    await ensureDB();
+    const list = await backupRawList();
+    return list.map((b) => ({ date: b.date, created_at: b.created_at, reason: b.reason || 'auto', size: b.size || 0, counts: b.counts || backupCounts(b.data) }));
+  }
+  async function backupRaw(date) {
+    const raw = await idbGet(BACKUP_PREFIX + date);
+    if (!raw) throw new Error('备份不存在或已被清理');
+    return JSON.parse(raw);
+  }
+  async function backupRestore(date) {
+    await ensureDB();
+    const obj = await backupRaw(date);
+    if (!obj || !obj.data) throw new Error('备份数据不完整');
+    await importBackup({ data: obj.data });
+    return true;
+  }
+  async function backupRemove(date) {
+    await idbDel(BACKUP_PREFIX + date);
+    backupNotify();
+    return true;
+  }
+  async function backupDownload(date) {
+    const obj = await backupRaw(date);
+    const payload = { app: '跨境工作台', version: 1, exported_at: obj.created_at, backup_date: obj.date, data: obj.data };
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '跨境工作台_备份_' + obj.date + '.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
+    return true;
+  }
+  async function backupAutoCheck() {
+    await ensureDB();
+    if (!backupHasData()) return null;
+    const now = new Date();
+    if (now.getHours() < 3) return null;
+    const date = todayStr();
+    const exist = await idbGet(BACKUP_PREFIX + date);
+    if (exist) return null;
+    return backupCreate('auto');
+  }
+
+  window.TKLOPS_BACKUP = {
+    list: backupList,
+    create: (reason) => backupCreate(reason || 'manual'),
+    restore: backupRestore,
+    remove: backupRemove,
+    download: backupDownload,
+    autoCheck: backupAutoCheck,
+    exportCurrent: exportBackup,
+    importObj: importBackup,
+  };
+
+  // 侧栏不再放备份入口（备份已移入配置页「数据备份」标签）
+  function injectBackupUI() { /* no-op */ }
   function initManualRate() {
     const btn = document.getElementById('btnManualRate');
     if (!btn || btn.__bound) return;
@@ -1383,7 +1492,11 @@
       flushSave().then(() => { try { location.reload(); } catch (e) { /* ignore */ } });
     });
   }
-  document.addEventListener('DOMContentLoaded', () => { setTimeout(injectBackupUI, 400); setTimeout(initManualRate, 700); });
+  document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(injectBackupUI, 400);
+    setTimeout(initManualRate, 700);
+    setInterval(() => { backupAutoCheck().catch(() => {}); }, 5 * 60 * 1000);
+  });
 
   /* ==================== API 路由 ==================== */
   function jsonResp(payload, status) {

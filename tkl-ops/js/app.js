@@ -239,6 +239,7 @@
     colPrefs: normalizeColPrefs(lsGet(COL_PREF_KEY, {})),
     kpiKeys: loadKpiKeys(),
     hud: { weather: null, holidays: [], loaded: false },
+    cfgTab: 'rate',
   };
 
   // ---------------- 通用 UI ----------------
@@ -331,25 +332,28 @@
     popAnchor = null;
   }
 
-  // ---------------- 顶部 / 侧栏 ----------------
+  // ---------------- 导航（左侧：产品列表 / 5 个工具 / 上传数据 / 配置） ----------------
   const VIEW_META = {
-    products: ['产品列表', 'A · 全部产品利润测算与店铺已上架视图'],
-    upload: ['上传数据', 'B · 每日销售 / 上架 / 退货数据与基础资料更新'],
-    config: ['配置', 'C · 汇率、费用参数、配送费档位与海运价格'],
+    products: ['产品列表', '全部产品利润测算与店铺已上架视图'],
+    upload: ['上传数据', '每日销售 / 上架 / 退货数据与基础资料更新'],
+    config: ['配置', '汇率、费用参数、配送费档位、海运价格、数据备份与账号管理'],
   };
+  const TOOL_META = { profit: '利润快算', label: '标签裁剪', rate: '汇率换算', clock: '世界时间', link: '链接转换' };
+  let currentTool = '';
 
   function renderSide() {
     if (!state.meta) return;
     const r = state.meta.rate || {};
     const rate = Number(r.exchange_rate);
-    $('#cntAll').textContent = state.rows.length;
-    $('#cntStore').textContent = state.meta.listed_offers;
+    const cntAll = $('#cntAll'); if (cntAll) cntAll.textContent = state.rows.length;
+    const cntStore = $('#cntStore'); if (cntStore) cntStore.textContent = state.meta.listed_offers;
 
     const card = $('#sideRateCard');
-    $('#sideRate').textContent = isNum(rate) && rate ? rate.toFixed(4) : '—';
+    if (!card) return;
+    const rateEl = $('#sideRate'); if (rateEl) rateEl.textContent = isNum(rate) && rate ? rate.toFixed(4) : '—';
     const biz = r.rate_business_time ? String(r.rate_business_time) : '';
-    $('#sideRateDate').textContent = biz ? biz.slice(5, 10) : '—';
-    $('#sideRateSub').textContent = biz ? `中间价 ${biz.slice(5)}` : '中间价日期 —';
+    const dateEl = $('#sideRateDate'); if (dateEl) dateEl.textContent = biz ? biz.slice(5, 10) : '—';
+    const subEl = $('#sideRateSub'); if (subEl) subEl.textContent = biz ? `中间价 ${biz.slice(5)}` : '中间价日期 —';
     const stale = !r.rate_fetch_date || r.rate_fetch_date !== state.serverDate;
     card.classList.toggle('stale', !!stale);
     const tipLines = [
@@ -362,20 +366,63 @@
     card.setAttribute('data-tip', tipLines.join('\n'));
   }
 
+  function renderSideAccount() {
+    const auth = window.ToolboxAuth;
+    const u = (auth && auth.session) ? auth.session() : null;
+    const nameEl = $('#sfAccName');
+    if (nameEl) nameEl.textContent = u ? (u.name || u.phone) : '未登录';
+    const btn = $('#sfAccountBtn');
+    if (btn) btn.title = u ? `当前账号：${u.phone}（${u.role === 'admin' ? '管理员' : '普通用户'}） · 点击打开「配置 → 账号管理」` : '未登录';
+  }
+
+  function switchConfigTab(tab, silent) {
+    if (!tab || !document.querySelector(`#cfgTabs .cfg-tab[data-tab="${tab}"]`)) tab = 'rate';
+    state.cfgTab = tab;
+    $$('#cfgTabs .cfg-tab').forEach((b) => {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $$('#view-config .cfg-pane').forEach((p) => { p.hidden = p.dataset.pane !== tab; });
+    if (tab === 'backup') renderBackupPanel();
+    if (tab === 'account' && window.TKLAccountPanel) window.TKLAccountPanel.render($('#accPanel'));
+  }
+
+  function showToolFrame(tool) {
+    if (!TOOL_META[tool]) return false;
+    const nav = document.querySelector(`#sideNav .tool-item[data-tool="${tool}"]`);
+    const frame = $('#toolFrame');
+    if (!nav || !frame) return false;
+    state.view = 'tool-' + tool;
+    $$('.view').forEach((el) => { el.hidden = el.id !== 'view-tool'; });
+    $$('#sideNav .nav-item').forEach((el) => el.classList.toggle('active', el.dataset.tool === tool));
+    const src = nav.getAttribute('data-src') || nav.getAttribute('href');
+    if (currentTool !== tool || !frame.getAttribute('src') || frame.getAttribute('src') === 'about:blank') {
+      frame.src = src;
+      currentTool = tool;
+    }
+    try { history.replaceState(null, '', '#tool-' + tool); } catch (e) { /* ignore */ }
+    return true;
+  }
+
   function switchView(view, silent) {
+    if (/^tool-/.test(view)) {
+      if (showToolFrame(view.slice(5))) return;
+      view = 'products';
+    }
     if (!VIEW_META[view]) view = 'products';
     state.view = view;
     $$('.view').forEach((el) => { el.hidden = el.id !== 'view-' + view; });
     $$('#sideNav .nav-item').forEach((el) => el.classList.toggle('active', el.dataset.view === view));
-    const [t, s] = VIEW_META[view];
-    $('#pageTitle').textContent = t;
-    $('#pageSub').textContent = s;
-    if (!silent) history.replaceState(null, '', '#' + view);
+    if (!silent) {
+      try { history.replaceState(null, '', '#' + view); } catch (e) { /* ignore */ }
+    }
     if (view === 'products') {
       if (state.scope === 'store' && !state.storeData) loadStore(state.storeNo);
       else renderProducts();
     } else if (view === 'config') {
       renderSettings();
+      switchConfigTab(state.cfgTab || 'rate', true);
     }
   }
 
@@ -435,45 +482,42 @@
   function renderWeather() {
     const w = state.hud.weather;
     const hudEl = $('#hudWeather');
-    const sideEl = $('#sideWeather');
+    if (!hudEl) return;
     const titles = { johannesburg: '约堡', cape_town: '开普敦' };
     const cities = (w && w.cities) || {};
     if (!w || !w.ok || !Object.keys(cities).length) {
       const msg = (w && w.error) ? ('天气数据暂不可用：' + w.error) : '天气数据暂不可用';
-      hudEl.innerHTML = ['johannesburg', 'cape_town'].map((k) => `<span class="hw-chip hw-skeleton" data-tip="${esc(msg)}"><span class="hw-city">${titles[k]}</span><span class="hw-val">--°</span></span>`).join('');
-      sideEl.innerHTML = `<div class="sw-empty" data-tip="${esc(msg)}">天气暂不可用</div>`;
+      hudEl.innerHTML = `<div class="sw-empty" data-tip="${esc(msg)}">天气暂不可用</div>`;
       return;
     }
-    const chip = (c, compact) => {
+    const keys = ['johannesburg', 'cape_town'].filter((k) => cities[k]);
+    hudEl.innerHTML = keys.map((k) => {
+      const c = cities[k];
       const t = isNum(Number(c.temp)) ? Math.round(Number(c.temp)) + '°' : '--°';
       const hum = isNum(Number(c.humidity)) ? Math.round(Number(c.humidity)) + '%' : '—';
       const lo = isNum(Number(c.low)) ? Number(c.low).toFixed(1) + '°' : '—';
       const hi = isNum(Number(c.high)) ? Number(c.high).toFixed(1) + '°' : '—';
       const tip = [
-        `${c.name}（${c.en || ''}）· ${c.text || ''}`,
+        `${c.name || titles[k]}（${c.en || ''}）· ${c.text || ''}`,
         `当前 ${isNum(Number(c.temp)) ? Number(c.temp).toFixed(1) + '°C' : '—'} · 体感 ${isNum(Number(c.feels)) ? Number(c.feels).toFixed(1) + '°C' : '—'} · 湿度 ${hum}`,
         `今日 ${lo} ~ ${hi}`,
         `观测 ${c.obs_time || '—'}${w.updated_at ? ' · 更新 ' + w.updated_at.slice(5, 16) : ''}`,
       ].join('\n');
-      if (compact) {
-        return `<div class="sw-item" data-tip="${esc(tip)}">
-          <span class="sw-ico">${c.icon || '⛅'}</span><span class="sw-city">${esc(c.name)}</span><b class="sw-temp">${t}</b><span class="sw-hum">湿度 ${hum}</span>
-        </div>`;
-      }
-      return `<span class="hw-chip" data-tip="${esc(tip)}">
-        <span class="hw-ico">${c.icon || '⛅'}</span>
-        <span class="hw-info"><span class="hw-city">${esc(c.name)}</span><span class="hw-val"><b>${t}</b><em>${hum}</em></span></span>
-      </span>`;
-    };
-    const keys = ['johannesburg', 'cape_town'].filter((k) => cities[k]);
-    hudEl.innerHTML = keys.map((k) => chip(cities[k], false)).join('');
-    sideEl.innerHTML = keys.map((k) => chip(cities[k], true)).join('');
+      return `<div class="sw-item" data-tip="${esc(tip)}">
+        <span class="sw-ico">${c.icon || '⛅'}</span><span class="sw-city">${esc(c.name || titles[k])}</span><b class="sw-temp">${t}</b><span class="sw-hum">湿度 ${hum}</span>
+      </div>`;
+    }).join('');
   }
 
   function renderHolidayWarn(now, holidays) {
     const el = $('#hudWarn');
     const list = upcomingHolidays(now.date, holidays);
-    if (!list.length) { el.hidden = true; el.innerHTML = ''; return; }
+    if (!el) return;
+    if (!list.length) {
+      el.hidden = false;
+      el.innerHTML = '<span class="hwarn-none" data-tip="南非公共假日：未来 3 天内没有临近假日">近期无假日</span>';
+      return;
+    }
     const chips = list.slice(0, 2).map((h) => {
       const top = h.d === 0 ? '就是今天' : h.d === 1 ? '明天' : `还有 ${h.d} 天`;
       return `<span class="hwarn-chip${h.d === 0 ? ' today' : ''}"><span class="hw-d">${top}</span><span class="hw-n">${h.icon || '📅'} ${esc(h.name)}</span></span>`;
@@ -488,23 +532,19 @@
 
   function tickHud() {
     const now = zaNow();
-    $('#hudTime').textContent = now.hm;
+    const timeEl = $('#hudTime'); if (timeEl) timeEl.textContent = now.hm;
     const secEl = $('#hudSec');
-    const isStore = state.scope === 'store' && state.view === 'products';
-    secEl.hidden = !isStore;
-    secEl.textContent = ':' + String(now.ss).padStart(2, '0');
-    $('#hudDate').textContent = `${now.month}月${now.day}日 ${now.wdText} · 约堡时间`;
+    if (secEl) { secEl.hidden = false; secEl.textContent = ':' + String(now.ss).padStart(2, '0'); }
+    const dateEl = $('#hudDate'); if (dateEl) dateEl.textContent = `${now.month}月${now.day}日 ${now.wdText}`;
 
     const holidays = state.hud.holidays || [];
     const st = computeZaState(now, holidays);
     const stEl = $('#hudState');
-    if (isStore) {
+    if (stEl) {
       stEl.hidden = false;
       stEl.className = 'hud-state ' + st.cls;
       stEl.innerHTML = `<span class="hs-ico">${st.icon}</span><span class="hs-text">${st.label}</span>`;
       stEl.setAttribute('data-tip', st.tip);
-    } else {
-      stEl.hidden = true;
     }
     renderHolidayWarn(now, holidays);
   }
@@ -1710,6 +1750,62 @@
     } finally { btn.disabled = false; btn.textContent = old; }
   }
 
+  // ---------------- 数据备份（配置页 → 数据备份） ----------------
+  function fmtBytes(n) {
+    const v = Number(n);
+    if (!isFinite(v)) return '—';
+    if (v < 1024) return Math.max(0, Math.round(v)) + ' B';
+    if (v < 1024 * 1024) return (v / 1024).toFixed(1) + ' KB';
+    return (v / 1024 / 1024).toFixed(2) + ' MB';
+  }
+  async function renderBackupPanel() {
+    const tb = $('#bkTable tbody');
+    const stEl = $('#bkStatus');
+    if (!tb || !window.TKLOPS_BACKUP) return;
+    try {
+      const list = await window.TKLOPS_BACKUP.list();
+      const total = list.reduce((s, b) => s + (Number(b.size) || 0), 0);
+      if (stEl) {
+        stEl.innerHTML = list.length
+          ? `已保存 <b>${list.length}</b> 份备份（每日 03:00 自动） · 最近：<b>${esc(list[0].date)} ${esc(String(list[0].created_at || '').slice(11, 16))}</b> · 共占用 <b>${fmtBytes(total)}</b>`
+          : '暂无备份 · 每日 03:00 自动备份，最多保留 30 天';
+      }
+      tb.innerHTML = list.length ? list.map((b) => {
+        const c = b.counts || {};
+        return `<tr data-date="${esc(b.date)}">
+          <td class="bk-date">${esc(b.date)}</td>
+          <td class="bk-time">${esc(String(b.created_at || '').slice(11, 19) || '—')}</td>
+          <td><span class="bk-tag ${b.reason === 'manual' ? 'manual' : ''}">${b.reason === 'manual' ? '手动' : '自动'}</span></td>
+          <td class="num">${fmt(Number(c.products) || 0, 0)}</td>
+          <td class="num">${fmt(Number(c.sales) || 0, 0)}</td>
+          <td class="num">${fmt(Number(c.offers) || 0, 0)}</td>
+          <td class="num">${fmt(Number(c.returns) || 0, 0)}</td>
+          <td class="num">${fmt(Number(c.uploads) || 0, 0)}</td>
+          <td class="num">${fmtBytes(b.size)}</td>
+          <td><div class="bk-act">
+            <button class="btn btn-outline" type="button" data-bak="restore" data-date="${esc(b.date)}">恢复</button>
+            <button class="btn btn-outline" type="button" data-bak="download" data-date="${esc(b.date)}">下载</button>
+            <button class="btn danger" type="button" data-bak="del" data-date="${esc(b.date)}">删除</button>
+          </div></td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="10" class="bk-empty">暂无备份</td></tr>';
+    } catch (e) {
+      if (stEl) stEl.textContent = '读取备份失败：' + ((e && e.message) || e);
+      tb.innerHTML = '<tr><td colspan="10" class="bk-empty">读取备份失败</td></tr>';
+    }
+  }
+  async function backupNow() {
+    const btn = $('#btnBackupNow');
+    if (!window.TKLOPS_BACKUP) return;
+    if (btn) { btn.disabled = true; btn.textContent = '备份中…'; }
+    try {
+      const r = await window.TKLOPS_BACKUP.create('manual');
+      toast(`已备份今日数据（产品 ${fmt(r.counts.products, 0)} · 销售 ${fmt(r.counts.sales, 0)} · 上架 ${fmt(r.counts.offers, 0)}）`);
+      await renderBackupPanel();
+    } catch (e) { toast('备份失败：' + ((e && e.message) || e), true); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = '立即备份'; } }
+  }
+
   // ---------------- 数据加载 ----------------
   async function loadOverview(silentRender) {
     const j = await api('/api/overview');
@@ -1731,11 +1827,75 @@
   function bindStatic() {
     $$('#sideNav .nav-item').forEach((a) => a.addEventListener('click', (e) => {
       e.preventDefault();
-      switchView(a.dataset.view);
+      if (a.dataset.tool) switchView('tool-' + a.dataset.tool);
+      else switchView(a.dataset.view);
     }));
     window.addEventListener('hashchange', () => {
       const v = (location.hash || '#products').replace('#', '');
-      if (VIEW_META[v] && v !== state.view) switchView(v, true);
+      if (v === state.view) return;
+      if (/^tool-/.test(v) && TOOL_META[v.slice(5)]) switchView(v, true);
+      else if (VIEW_META[v]) switchView(v, true);
+    });
+    $$('#cfgTabs .cfg-tab').forEach((b) => b.addEventListener('click', () => switchConfigTab(b.dataset.tab)));
+    const accBtn = $('#sfAccountBtn');
+    if (accBtn) accBtn.addEventListener('click', () => {
+      state.cfgTab = 'account';
+      switchView('config');
+      switchConfigTab('account');
+    });
+    const logoutBtn = $('#sfLogout');
+    if (logoutBtn) logoutBtn.addEventListener('click', () => {
+      if (window.confirm('确定退出登录？')) {
+        if (window.ToolboxAuth && window.ToolboxAuth.logout) window.ToolboxAuth.logout();
+      }
+    });
+    document.addEventListener('toolbox:auth-change', renderSideAccount);
+    const bakNow = $('#btnBackupNow');
+    if (bakNow) bakNow.addEventListener('click', backupNow);
+    const bakFileBtn = $('#btnBackupFile');
+    const bakFile = $('#bkImportFile');
+    if (bakFileBtn && bakFile) {
+      bakFileBtn.addEventListener('click', () => { bakFile.value = ''; bakFile.click(); });
+      bakFile.addEventListener('change', async () => {
+        const f = bakFile.files && bakFile.files[0];
+        if (!f) return;
+        try {
+          const obj = JSON.parse(await f.text());
+          if (!window.confirm('从文件恢复将覆盖当前浏览器内的全部数据，确定继续？')) return;
+          await window.TKLOPS_BACKUP.importObj(obj);
+          toast('数据已恢复，正在刷新…');
+          setTimeout(() => location.reload(), 700);
+        } catch (err) { toast('恢复失败：' + ((err && err.message) || err), true); }
+      });
+    }
+    const bkTable = $('#bkTable');
+    if (bkTable) bkTable.addEventListener('click', async (e) => {
+      const btn = e.target.closest ? e.target.closest('button[data-bak]') : null;
+      if (!btn) return;
+      const date = btn.dataset.date, act = btn.dataset.bak;
+      try {
+        if (act === 'download') { await window.TKLOPS_BACKUP.download(date); toast('备份文件已下载'); return; }
+        if (act === 'del') {
+          if (!window.confirm(`确定删除 ${date} 的备份？`)) return;
+          await window.TKLOPS_BACKUP.remove(date);
+          toast('已删除 ' + date + ' 的备份');
+          await renderBackupPanel();
+          return;
+        }
+        if (act === 'restore') {
+          if (!window.confirm(`恢复 ${date} 的备份将覆盖当前产品列表、上传数据与配置，确定继续？`)) return;
+          btn.disabled = true; btn.textContent = '恢复中…';
+          await window.TKLOPS_BACKUP.restore(date);
+          toast('已恢复到 ' + date + ' 的备份，正在刷新…');
+          setTimeout(() => location.reload(), 700);
+        }
+      } catch (err) {
+        toast('操作失败：' + ((err && err.message) || err), true);
+        if (btn) { btn.disabled = false; btn.textContent = '恢复'; }
+      }
+    });
+    document.addEventListener('tklops:backup-change', () => {
+      if (state.view === 'config' && state.cfgTab === 'backup') renderBackupPanel();
     });
 
     $$('#scopeSeg .seg-btn').forEach((b) => b.addEventListener('click', () => setScope(b.dataset.scope)));
@@ -1799,8 +1959,10 @@
     renderSettings();
     updateUploadsUI();
     $('#btnKpiCfg').hidden = state.scope !== 'store';
+    renderSideAccount();
     const v = (location.hash || '#products').replace('#', '');
-    switchView(VIEW_META[v] ? v : 'products', true);
+    if (/^tool-/.test(v) && TOOL_META[v.slice(5)]) switchView(v, true);
+    else switchView(VIEW_META[v] ? v : 'products', true);
 
     tickHud();
     setInterval(tickHud, 1000);

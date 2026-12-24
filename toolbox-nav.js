@@ -8,8 +8,18 @@
   var BASE = script ? new URL('./', script.src).href : new URL('./', location.href).href;
   window.TOOLBOX_BASE = BASE;
 
+  // 被「跨境工作台」用 iframe 内嵌时：不显示顶部导航（工作台左侧已有完整导航），并去掉为顶部导航预留的空白
+  function isEmbedded() {
+    if (window.self !== window.top) return true;
+    return /(?:^|[?&])embed=1(?:&|$)/.test(location.search || '');
+  }
+  if (isEmbedded()) {
+    try { document.documentElement.classList.add('tbn-embed'); } catch (e) { /* ignore */ }
+    return;
+  }
+
   var TOOLS = [
-    { id: 'ops', label: '运营中台', icon: '🧮', href: 'tkl-ops/index.html', pat: /\/tkl-ops(\/|$)/ },
+    { id: 'ops', label: '跨境工作台', icon: '🧮', href: 'tkl-ops/index.html', pat: /\/tkl-ops(\/|$)/ },
     { id: 'profit', label: '利润快算', icon: '💰', href: 'tkl-profit.html', pat: /tkl-profit\.html$/ },
     { id: 'label', label: '标签裁剪', icon: '✂️', href: 'tkl-label-crop/index.html', pat: /\/tkl-label-crop(\/|$)/ },
     { id: 'rate', label: '汇率换算', icon: '💱', href: 'currency-converter.html', pat: /currency-converter\.html$/ },

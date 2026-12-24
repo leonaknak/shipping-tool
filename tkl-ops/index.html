@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TKL运营中台 | 跨境工具箱</title>
+<title>跨境工作台 | 跨境工具箱</title>
 <link rel="stylesheet" href="./css/style.css">
 <link rel="stylesheet" href="../toolbox-ui.css">
 <script src="../toolbox-auth.js" data-required="1"></script>
@@ -12,58 +12,75 @@
 <div class="app">
   <aside class="sidebar">
     <div class="side-brand">
-      <div class="brand-mark">运</div>
+      <div class="brand-mark">跨</div>
       <div class="brand-text">
-        <div class="brand-name">运营中台</div>
+        <div class="brand-name">跨境工作台</div>
         <div class="brand-sub">Takealot 南非 · 利润与销量</div>
       </div>
     </div>
     <nav class="side-nav" id="sideNav">
       <a class="nav-item" data-view="products" href="#products">
-        <span class="nav-code">A</span><span class="nav-text">产品列表</span>
+        <span class="nav-code">📋</span><span class="nav-text">产品列表</span>
+      </a>
+      <a class="nav-item tool-item" data-tool="profit" href="../tkl-profit.html" data-src="../tkl-profit.html?embed=1">
+        <span class="nav-code">💰</span><span class="nav-text">利润快算</span>
+      </a>
+      <a class="nav-item tool-item" data-tool="label" href="../tkl-label-crop/index.html" data-src="../tkl-label-crop/index.html?embed=1">
+        <span class="nav-code">✂️</span><span class="nav-text">标签裁剪</span>
+      </a>
+      <a class="nav-item tool-item" data-tool="rate" href="../currency-converter.html" data-src="../currency-converter.html?embed=1">
+        <span class="nav-code">💱</span><span class="nav-text">汇率换算</span>
+      </a>
+      <a class="nav-item tool-item" data-tool="clock" href="../world-clock.html" data-src="../world-clock.html?embed=1">
+        <span class="nav-code">🌍</span><span class="nav-text">世界时间</span>
+      </a>
+      <a class="nav-item tool-item" data-tool="link" href="../link-converter.html" data-src="../link-converter.html?embed=1">
+        <span class="nav-code">🔗</span><span class="nav-text">链接转换</span>
       </a>
       <a class="nav-item" data-view="upload" href="#upload">
-        <span class="nav-code">B</span><span class="nav-text">上传数据</span>
+        <span class="nav-code">📤</span><span class="nav-text">上传数据</span>
         <span class="nav-dot" id="navDotUpload" hidden></span>
       </a>
       <a class="nav-item" data-view="config" href="#config">
-        <span class="nav-code">C</span><span class="nav-text">配置</span>
+        <span class="nav-code">⚙️</span><span class="nav-text">配置</span>
       </a>
     </nav>
+
     <div class="side-foot" id="sideFoot">
+      <div class="sf-row sf-state-row">
+        <span class="sf-k">工作状态</span>
+        <div class="hud-state" id="hudState"></div>
+      </div>
+      <div class="sf-row sf-time-row">
+        <span class="sf-k">时间</span>
+        <div class="sf-time">
+          <span class="hud-time" id="hudTime">--:--</span><span class="hud-sec" id="hudSec">:--</span><span class="hud-tz">SAST</span>
+          <span class="hud-date" id="hudDate">约堡时间</span>
+        </div>
+      </div>
+      <div class="sf-row sf-holiday-row">
+        <span class="sf-k">节假日</span>
+        <div class="hud-warn" id="hudWarn"></div>
+      </div>
+      <div class="sf-row sf-weather-row">
+        <span class="sf-k">气温</span>
+        <div class="hud-weather" id="hudWeather"></div>
+      </div>
       <div class="sf-rate" id="sideRateCard">
-        <div class="sf-rate-head"><span>央行中间价</span><span id="sideRateDate">—</span></div>
+        <div class="sf-rate-head"><span class="sf-k">汇率</span><span id="sideRateDate">—</span></div>
         <div class="sf-rate-val"><b id="sideRate">—</b><span>ZAR / CNY</span></div>
         <div class="sf-rate-sub" id="sideRateSub">中间价日期 —</div>
       </div>
-      <div class="sf-weather" id="sideWeather"></div>
-      <div class="side-foot-tip">数据保存在本机浏览器 · 不上传服务器</div>
+      <div class="sf-account">
+        <button class="sf-acc-btn" id="sfAccountBtn" type="button" title="账号设置（管理员可改账密 / 管理用户）">
+          <span class="sf-acc-ico">👤</span><span class="sf-acc-name" id="sfAccName">—</span>
+        </button>
+        <button class="sf-logout-btn" id="sfLogout" type="button" title="退出登录">退出</button>
+      </div>
     </div>
   </aside>
 
   <main class="main">
-    <header class="topbar">
-      <div class="topbar-left">
-        <h1 id="pageTitle">产品列表</h1>
-        <div class="page-sub" id="pageSub">A · 全部产品利润测算与店铺已上架视图</div>
-      </div>
-      <div class="topbar-right">
-        <div class="hud-card" id="hudCard">
-          <div class="hud-weather" id="hudWeather">
-            <span class="hw-chip hw-skeleton"><span class="hw-city">约堡</span><span class="hw-val">--°</span></span>
-            <span class="hw-chip hw-skeleton"><span class="hw-city">开普敦</span><span class="hw-val">--°</span></span>
-          </div>
-          <span class="hud-sep"></span>
-          <div class="hud-clock">
-            <div class="hud-time-row"><span class="hud-time" id="hudTime">--:--</span><span class="hud-sec" id="hudSec" hidden>:--</span><span class="hud-tz">SAST</span></div>
-            <div class="hud-date" id="hudDate">约堡时间</div>
-          </div>
-          <div class="hud-state" id="hudState" hidden></div>
-        </div>
-        <div class="hud-warn" id="hudWarn" hidden></div>
-      </div>
-    </header>
-
     <!-- ================= A 产品列表 ================= -->
     <section class="view" id="view-products">
       <div class="toolbar panel">
@@ -118,7 +135,7 @@
       </div>
       <div class="upload-grid" id="dailyGrid"></div>
 
-      <div class="section-head" style="margin-top:26px">
+      <div class="section-head" style="margin-top:22px">
         <div>
           <h2>基础资料更新</h2>
           <p class="hint">不定期更新。按 <b>ERPsku</b> 覆盖更新，新增产品自动并入；参数不同即覆盖，保留全部原始列。</p>
@@ -126,7 +143,7 @@
       </div>
       <div class="upload-grid" id="masterGrid"></div>
 
-      <div class="panel" style="margin-top:22px">
+      <div class="panel" style="margin-top:20px">
         <div class="panel-head">
           <h2>最近上传记录</h2>
           <span class="hint">保留最近 40 条</span>
@@ -146,15 +163,26 @@
       </div>
     </section>
 
-    <!-- ================= C 配置 ================= -->
+    <!-- ================= C 配置（Sheet 标签页） ================= -->
     <section class="view" id="view-config" hidden>
-      <div class="config-top">
-        <div class="panel">
-          <div class="panel-head">
-            <h2>实时汇率</h2>
-            <span class="badge badge-green">自动每日更新</span>
-          </div>
-          <div class="cfg-body">
+      <div class="cfg-sheet">
+        <div class="cfg-tabs" id="cfgTabs" role="tablist" aria-label="配置分类">
+          <button class="cfg-tab active" type="button" role="tab" aria-selected="true" data-tab="rate">实时汇率</button>
+          <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-tab="metrics">指标颜色分级</button>
+          <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-tab="fees">费用参数</button>
+          <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-tab="tiers">配送费档位</button>
+          <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-tab="cargo">货物类型与海运价格</button>
+          <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-tab="backup">数据备份</button>
+          <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-tab="account">账号管理</button>
+        </div>
+
+        <div class="cfg-panes">
+          <!-- 实时汇率 -->
+          <div class="cfg-pane" data-pane="rate" role="tabpanel">
+            <div class="pane-head">
+              <h2>实时汇率</h2>
+              <span class="badge badge-green">自动每日更新</span>
+            </div>
             <div class="rate-big">
               <span class="rate-big-label">1 CNY =</span>
               <span class="rate-big-val" id="cfgRate">—</span>
@@ -172,30 +200,26 @@
               <span class="hint">取自中国外汇交易中心公布的人民币汇率中间价（人民币/南非兰特），每个自然日自动获取一次；网络受限时可手动填写</span>
             </div>
           </div>
-        </div>
 
-        <div class="panel" id="panelMetrics">
-          <div class="panel-head">
-            <h2>指标颜色分级</h2>
-            <span class="hint">四档：绿色 = 安全 · 蓝色 = 关注 · 黄棕色 = 提醒 · 红色加粗 = 警告预警</span>
-          </div>
-          <div class="cfg-body">
+          <!-- 指标颜色分级 -->
+          <div class="cfg-pane" data-pane="metrics" role="tabpanel" hidden>
+            <div class="pane-head">
+              <h2>指标颜色分级</h2>
+              <span class="hint">四档：绿色 = 安全 · 蓝色 = 关注 · 黄棕色 = 提醒 · 红色加粗 = 警告预警</span>
+            </div>
             <div class="metric-grid" id="metricGrid"></div>
             <div class="cfg-actions" style="margin-top:12px">
               <button class="btn btn-primary" id="btnSaveMetrics">保存颜色分级</button>
               <span class="hint">作用于「毛利率 / 近6个月退货率 / SLA退货率」的表格数值与统计卡片的颜色</span>
             </div>
           </div>
-        </div>
-      </div>
 
-      <div class="config-top config-top-2" style="margin-top:16px">
-        <div class="panel">
-          <div class="panel-head">
-            <h2>费用参数</h2>
-            <span class="hint">修改后作用于全部产品的毛利测算</span>
-          </div>
-          <div class="cfg-body">
+          <!-- 费用参数 -->
+          <div class="cfg-pane" data-pane="fees" role="tabpanel" hidden>
+            <div class="pane-head">
+              <h2>费用参数</h2>
+              <span class="hint">修改后作用于全部产品的毛利测算</span>
+            </div>
             <div class="fee-grid">
               <div class="fee-field">
                 <label class="pf-label" for="feeDelivery">送仓费 <em>R / 件</em></label>
@@ -222,36 +246,78 @@
               <button class="btn btn-primary" id="btnSaveFees">保存费用参数</button>
             </div>
           </div>
-        </div>
 
-        <div class="panel config-tiers">
-          <div class="panel-head">
-            <h2>配送费档位</h2>
-            <span class="badge badge-gray">固定 · 暂不支持修改 · 含 VAT（不含税价 ×1.15）</span>
+          <!-- 配送费档位 -->
+          <div class="cfg-pane" data-pane="tiers" role="tabpanel" hidden>
+            <div class="pane-head">
+              <h2>配送费档位</h2>
+              <span class="badge badge-gray">固定 · 暂不支持修改 · 含 VAT（不含税价 ×1.15）</span>
+            </div>
+            <div class="table-scroll">
+              <table class="table tier-table" id="tierTable"></table>
+            </div>
+            <div class="panel-note" id="tierNote"></div>
           </div>
-          <div class="table-scroll">
-            <table class="table tier-table" id="tierTable"></table>
+
+          <!-- 货物类型与海运价格 -->
+          <div class="cfg-pane" data-pane="cargo" role="tabpanel" hidden>
+            <div class="pane-head">
+              <h2>货物类型与海运价格</h2>
+              <span class="hint">货物类型单选 · 默认普货类 · 未维护货物类型的产品按所选类型计算头程</span>
+            </div>
+            <div class="table-scroll">
+              <table class="table cargo-table" id="cargoTable"></table>
+            </div>
+            <div class="pane-foot">
+              <span class="hint">运费/CBM 默认 = 原价 − 200 元优惠；可逐项修改后单独保存</span>
+              <div class="row-gap">
+                <button class="btn btn-outline" id="btnResetCargo">恢复默认价</button>
+                <button class="btn btn-primary" id="btnSaveCargo">保存货物类型与海运价格</button>
+              </div>
+            </div>
           </div>
-          <div class="panel-note" id="tierNote"></div>
+
+          <!-- 数据备份 -->
+          <div class="cfg-pane" data-pane="backup" role="tabpanel" hidden>
+            <div class="pane-head">
+              <h2>数据备份</h2>
+              <span class="badge badge-green">每日 03:00 自动备份 · 保留 30 天</span>
+            </div>
+            <p class="bk-desc">自动备份范围：产品列表（产品信息、采购运费、店铺编码、条形码、上架链接、销售、退货）与上传记录、配置信息（汇率、费用参数、颜色分级、货物类型/海运价格）。备份保存在本机浏览器，最多保留 30 天；缩略图不参与备份，重新上传「店铺编码对照表」即可恢复。</p>
+            <div class="bk-bar">
+              <div class="bk-status" id="bkStatus">正在读取备份列表…</div>
+              <div class="row-gap">
+                <button class="btn btn-primary" id="btnBackupNow" type="button">立即备份</button>
+                <button class="btn btn-outline" id="btnBackupFile" type="button">从文件恢复</button>
+                <input type="file" id="bkImportFile" accept=".json,application/json" hidden>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="table bk-table" id="bkTable">
+                <thead>
+                  <tr><th>备份日期</th><th>备份时间</th><th>类型</th><th class="num">产品</th><th class="num">销售</th><th class="num">上架</th><th class="num">退货</th><th class="num">上传记录</th><th class="num">大小</th><th>操作</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <p class="hint" style="margin-top:10px">每日 03:00 自动备份；若当时未打开页面，会在当天首次打开工作台时补做一次。恢复备份会覆盖当前浏览器内的数据，恢复后页面自动刷新。</p>
+          </div>
+
+          <!-- 账号管理 -->
+          <div class="cfg-pane" data-pane="account" role="tabpanel" hidden>
+            <div class="pane-head">
+              <h2>账号管理</h2>
+              <span class="hint">手机号 + 密码登录 · 管理员可修改账号与密码、管理用户；普通用户只读</span>
+            </div>
+            <div id="accPanel"></div>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="panel" style="margin-top:16px">
-        <div class="panel-head">
-          <h2>货物类型与海运价格</h2>
-          <span class="hint">货物类型单选 · 默认普货类 · 未维护货物类型的产品按所选类型计算头程</span>
-        </div>
-        <div class="table-scroll">
-          <table class="table cargo-table" id="cargoTable"></table>
-        </div>
-        <div class="panel-foot">
-          <span class="hint">运费/CBM 默认 = 原价 − 200 元优惠；可逐项修改后单独保存</span>
-          <div class="row-gap">
-            <button class="btn btn-outline" id="btnResetCargo">恢复默认价</button>
-            <button class="btn btn-primary" id="btnSaveCargo">保存货物类型与海运价格</button>
-          </div>
-        </div>
-      </div>
+    <!-- ================= 工具内嵌视图 ================= -->
+    <section class="view" id="view-tool" hidden>
+      <iframe class="tool-frame" id="toolFrame" title="工具" src="about:blank"></iframe>
     </section>
   </main>
 </div>
@@ -269,7 +335,7 @@
 <script src="./js/xlsx.full.min.js"></script>
 <script src="./js/catalog-data.js"></script>
 <script src="./js/api-local.js"></script>
+<script src="./js/account-panel.js"></script>
 <script src="./js/app.js"></script>
-<script src="../toolbox-nav.js"></script>
 </body>
 </html>

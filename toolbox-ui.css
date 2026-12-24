@@ -217,3 +217,8 @@ body.tbs-page *, body.tbs-page *::before, body.tbs-page *::after { box-sizing: b
   .tbs-me { gap: 10px 18px; }
   .tbs-actions .tbs-btn { flex: 1 1 auto; text-align: center; }
 }
+
+/* ---------------- 被「跨境工作台」内嵌（iframe）时的适配 ---------------- */
+html.tbn-embed { --tbn-h: 0px !important; }
+html.tbn-embed body { padding-top: 0 !important; }
+html.tbn-embed a[href*="tools.html"] { display: none !important; }

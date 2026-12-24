@@ -53,11 +53,16 @@
 #tbnBar .tbn-out { color: #8d93ab; }
 #tbnBar .tbn-out:hover { border-color: #e3a2b1; color: #d13c5a; background: #fff6f8; }
 
-body.tbn-has-nav { padding-top: 48px !important; }
+body.tbn-has-nav { padding-top: var(--tbn-h, 48px) !important; }
 
-/* 运营中台（左侧栏布局）适配 */
-body.tbn-has-nav .app { min-height: calc(100vh - 48px); }
-body.tbn-has-nav .sidebar { top: 48px !important; height: calc(100vh - 48px) !important; }
+/* 运营中台（左侧栏布局）适配：仅宽屏侧栏固定时才扣掉导航高度，手机端侧栏是顶部横条不能定高 */
+body.tbn-has-nav .app { min-height: calc(100vh - var(--tbn-h, 48px)); }
+@media (min-width: 961px) {
+  body.tbn-has-nav .sidebar { top: var(--tbn-h, 48px) !important; height: calc(100vh - var(--tbn-h, 48px)) !important; }
+}
+@media (max-width: 960px) {
+  body.tbn-has-nav .sidebar { top: auto !important; height: auto !important; }
+}
 
 /* 运营中台侧栏底部：备份 / 恢复 */
 .sf-backup {
@@ -68,11 +73,23 @@ body.tbn-has-nav .sidebar { top: 48px !important; height: calc(100vh - 48px) !im
 .sf-backup a { color: #5b4bd6; font-weight: 700; text-decoration: none; }
 .sf-backup a:hover { color: #3457d5; text-decoration: underline; }
 
+/* 手机端：导航分两行 —— 第一行品牌 + 账号操作，第二行工具胶囊横向滑动 */
 @media (max-width: 860px) {
-  #tbnBar { padding: 0 8px; gap: 4px; }
-  #tbnBar .tbn-brand span { display: none; }
+  #tbnBar {
+    height: auto; min-height: 48px; flex-wrap: wrap;
+    padding: 5px 8px 4px; gap: 2px 6px; align-items: center;
+  }
+  #tbnBar .tbn-brand { order: 1; padding: 4px 6px; font-size: 14px; }
+  #tbnBar .tbn-brand span { display: inline; }
   #tbnBar .tbn-brand small { display: none; }
-  #tbnBar .tbn-link { padding: 6px 9px; font-size: 12.5px; }
+  #tbnBar .tbn-sep { display: none; }
+  #tbnBar .tbn-right { order: 2; margin-left: auto; gap: 4px; }
+  #tbnBar .tbn-links {
+    order: 3; flex: 1 0 100%; width: 100%;
+    gap: 4px; padding: 2px 0 3px;
+  }
+  #tbnBar .tbn-link { padding: 6px 10px; font-size: 12.5px; }
+  #tbnBar .tbn-ictl { padding: 5px 8px; }
   #tbnBar .tbn-ictl .tbn-txt { display: none; }
 }
 
@@ -136,6 +153,7 @@ body.tbs-page {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
   font-size: 13px; line-height: 1.5; -webkit-font-smoothing: antialiased;
 }
+body.tbs-page *, body.tbs-page *::before, body.tbs-page *::after { box-sizing: border-box; }
 .tbs-wrap { max-width: 880px; margin: 0 auto; padding: 26px 20px 60px; }
 .tbs-head { margin-bottom: 18px; }
 .tbs-head h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: .3px; color: #2a2f4a; }
@@ -185,3 +203,17 @@ body.tbs-page {
 .tbs-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
 .tbs-row .tbs-field { flex: 1 1 150px; margin-bottom: 0; }
 .tbs-lock { background: #f7f7fb; border: 1px dashed #dfe2f2; border-radius: 10px; padding: 12px 14px; font-size: 12.5px; color: #6b7189; line-height: 1.7; }
+
+/* ---------------- 账号设置页 · 手机端 ---------------- */
+@media (max-width: 640px) {
+  .tbs-wrap { padding: 16px 12px 48px; }
+  .tbs-head h1 { font-size: 20px; }
+  .tbs-card { padding: 14px 14px 16px; border-radius: 12px; }
+  .tbs-row { flex-direction: column; align-items: stretch; gap: 0; }
+  .tbs-row .tbs-field { flex: 1 1 auto !important; margin-bottom: 12px; }
+  .tbs-row .tbs-btn { width: 100%; padding: 11px 16px; }
+  .tbs-input { font-size: 16px; padding: 10px 12px; } /* 16px 避免 iOS 聚焦放大 */
+  .tbs-table th, .tbs-table td { padding: 7px 8px; font-size: 12px; }
+  .tbs-me { gap: 10px 18px; }
+  .tbs-actions .tbs-btn { flex: 1 1 auto; text-align: center; }
+}

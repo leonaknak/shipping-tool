@@ -622,6 +622,18 @@
     'buyable': 'Buyable', 'not buyable': 'Not Buyable',
     'disabled by seller': 'Disabled by Seller', 'disabled by takealot': 'Disabled by Takealot',
   };
+  // offer_export 状态归组：buyable / notbuyable 属于「已上架」；disabled by seller / disabled by takealot 属于「已下架」
+  function offerGroup(status) {
+    const t = String(status == null ? '' : status).trim().toLowerCase();
+    if (t === 'buyable') return 'buyable';
+    if (t === 'not buyable') return 'notbuyable';
+    if (t.indexOf('disabled') === 0) return 'disabled';
+    return 'other';
+  }
+  function isListedOffer(status) {
+    const g = offerGroup(status);
+    return g === 'buyable' || g === 'notbuyable';
+  }
 
   function importSales(buf, filename, storeParam) {
     const text = decodeText(buf);
@@ -988,8 +1000,9 @@
       }
     });
 
+    // 四种 offer_export 状态全部进入统计；列表只展示已上架（Buyable + Not Buyable），已下架（Disabled by Seller / Disabled by Takealot）不进列表
     const offers = Object.keys(DB.offers).map((k) => DB.offers[k])
-      .filter((o) => o.store_no === storeNo && o.status === 'Buyable')
+      .filter((o) => o.store_no === storeNo && offerGroup(o.status) !== 'other')
       .sort((a, b) => {
         const x = String(a.erp_key || ''), y = String(b.erp_key || '');
         if (x !== y) return x < y ? -1 : 1;
@@ -1032,11 +1045,15 @@
       const ret6mRate = q6m > 0 ? roundTo(r6m / q6m, 6) : null;
       const official = Number(o.stock_official) || 0;
       const mySoh = Number(o.my_soh) || 0;
+      const grp = offerGroup(o.status);
+      const invStatus = (official === 0 && mySoh > 0) ? '预售中' : '官方寄售';
       Object.assign(row, {
         sku: o.sku, tsin: o.tsin, offer_status: o.status,
+        listed: grp === 'buyable' || grp === 'notbuyable',
+        inv_status: invStatus,
         selling_price: o.selling_price != null ? Number(o.selling_price) : null,
         my_soh: mySoh, stock_official: official,
-        stock_status: (official === 0 && mySoh > 0) ? '预售中' : '官方寄售',
+        stock_status: grp === 'notbuyable' ? '不可售' : invStatus,
         offer_date: o.offer_date, offer_url: o.url, offer_title: o.title,
         cumulative_qty: qAll, last30_qty: q30, returns_6m_qty: r6m, sla_returns_qty: rSla,
         sla_rate: slaRate, returns_6m_rate: ret6mRate, sales_6m_qty: q6m,
@@ -1052,16 +1069,20 @@
   function storeList() {
     const out = [];
     for (let n = 1; n <= STORE_COUNT; n++) {
-      let buyable = 0, total = 0;
+      let buyable = 0, listed = 0, total = 0;
       Object.keys(DB.offers).forEach((k) => {
         const o = DB.offers[k];
-        if (o.store_no === n) { total++; if (o.status === 'Buyable') buyable++; }
+        if (o.store_no !== n) return;
+        total++;
+        const g = offerGroup(o.status);
+        if (g === 'buyable') buyable++;
+        if (g === 'buyable' || g === 'notbuyable') listed++;
       });
       const bcSet = new Set();
       Object.keys(DB.barcodes).forEach((k) => { const b = DB.barcodes[k]; if (b.store_no === n) bcSet.add(b.barcode_key); });
       let salesRows = 0;
       Object.keys(DB.sales).forEach((k) => { if (DB.sales[k].store_no === n) salesRows++; });
-      out.push({ store_no: n, store: storeNameOf(n), buyable, offers: total, barcodes: bcSet.size, sales_rows: salesRows });
+      out.push({ store_no: n, store: storeNameOf(n), buyable, listed, offers: total, barcodes: bcSet.size, sales_rows: salesRows });
     }
     return out;
   }
@@ -1077,14 +1098,19 @@
     };
   }
   function overviewMeta() {
-    let salesLatest = null, lastUpload = null, buyable = 0;
+    let salesLatest = null, lastUpload = null, buyable = 0, listed = 0;
     Object.keys(DB.sales).forEach((k) => { const d = DB.sales[k].order_date; if (d && (!salesLatest || d > salesLatest)) salesLatest = d; });
     DB.uploads.forEach((u) => { if (u.created_at && (!lastUpload || u.created_at > lastUpload)) lastUpload = u.created_at; });
     const storeSet = new Set();
-    Object.keys(DB.offers).forEach((k) => { const o = DB.offers[k]; if (o.status === 'Buyable') { buyable++; storeSet.add(o.store_no); } });
+    Object.keys(DB.offers).forEach((k) => {
+      const o = DB.offers[k];
+      const g = offerGroup(o.status);
+      if (g === 'buyable') buyable++;
+      if (g === 'buyable' || g === 'notbuyable') { listed++; storeSet.add(o.store_no); }
+    });
     return {
       rate: rateInfo(), fees: feesConfig(), sales_latest: salesLatest, last_upload: lastUpload,
-      buyable_offers: buyable, stores_active: storeSet.size,
+      buyable_offers: buyable, listed_offers: listed, stores_active: storeSet.size,
       cargo_rates: cargoRates(), thresholds: metricThresholds(),
     };
   }

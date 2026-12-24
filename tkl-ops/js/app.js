@@ -70,12 +70,15 @@
 
   const STORE_METRICS = [
     {
-      key: 'on_sale', label: '在售产品',
-      build: (rows) => ({
-        val: fmt(rows.length, 0) + '<small class="kpi-unit">款</small>',
-        sub: 'offer_export 状态为 Buyable',
-        tip: '当前店铺在售（Buyable）的 SKU 数',
-      }),
+      key: 'on_sale', label: '已上架',
+      build: (rows) => {
+        const n = rows.filter((r) => r.listed).length;
+        return {
+          val: fmt(n, 0) + '<small class="kpi-unit">款</small>',
+          sub: 'Buyable + Not Buyable',
+          tip: '当前店铺已上架 SKU 数（offer_export 状态为 Buyable + Not Buyable；已下架不计入、列表不展示）',
+        };
+      },
     },
     {
       key: 'margin_ready', label: '可算毛利',
@@ -83,7 +86,7 @@
         const n = rows.filter((r) => isNum(r.margin)).length;
         return {
           val: fmt(n, 0) + '<small class="kpi-unit">款</small>',
-          sub: `在售中 ${rows.length - n} 款缺售价或成本`,
+          sub: `其中 ${rows.length - n} 款缺售价或成本`,
           tip: '同时具备售价R、采购成本、头程与尺寸重量，可算出毛利的产品数',
         };
       },
@@ -107,7 +110,7 @@
       build: (rows) => ({
         val: fmt(sumOf(rows, 'cumulative_qty'), 0),
         sub: 'sales_report 历史 Qty 合计',
-        tip: '该店铺全部在售 SKU 在 sales_report 中的历史 Qty 合计',
+        tip: '该店铺全部 offer_export SKU（Buyable / Not Buyable / Disabled by Seller / Disabled by Takealot）在 sales_report 中的历史 Qty 合计',
       }),
     },
     {
@@ -163,7 +166,7 @@
     {
       key: 'presale', label: '预售中SKU',
       build: (rows) => {
-        const n = rows.filter((r) => r.stock_status === '预售中').length;
+        const n = rows.filter((r) => r.inv_status === '预售中').length;
         return {
           val: fmt(n, 0) + '<small class="kpi-unit">款</small>',
           sub: '官方仓库存为 0 且店铺库存 > 0',
@@ -175,7 +178,7 @@
     {
       key: 'official', label: '官方寄售SKU',
       build: (rows) => {
-        const n = rows.filter((r) => r.stock_status === '官方寄售').length;
+        const n = rows.filter((r) => r.inv_status === '官方寄售').length;
         return {
           val: fmt(n, 0) + '<small class="kpi-unit">款</small>',
           sub: '官方仓有库存',
@@ -188,7 +191,7 @@
       build: (rows) => ({
         val: fmt(sumOf(rows, 'my_soh'), 0) + '<small class="kpi-unit">件</small>',
         sub: 'offer_export My SoH 合计',
-        tip: '该店铺全部在售 SKU 的 My SoH 合计',
+        tip: '该店铺全部 offer_export SKU（含已下架）的 My SoH 合计',
       }),
     },
   ];
@@ -330,7 +333,7 @@
 
   // ---------------- 顶部 / 侧栏 ----------------
   const VIEW_META = {
-    products: ['产品列表', 'A · 全部产品利润测算与店铺在售视图'],
+    products: ['产品列表', 'A · 全部产品利润测算与店铺已上架视图'],
     upload: ['上传数据', 'B · 每日销售 / 上架 / 退货数据与基础资料更新'],
     config: ['配置', 'C · 汇率、费用参数、配送费档位与海运价格'],
   };
@@ -340,7 +343,7 @@
     const r = state.meta.rate || {};
     const rate = Number(r.exchange_rate);
     $('#cntAll').textContent = state.rows.length;
-    $('#cntStore').textContent = state.meta.buyable_offers;
+    $('#cntStore').textContent = state.meta.listed_offers;
 
     const card = $('#sideRateCard');
     $('#sideRate').textContent = isNum(rate) && rate ? rate.toFixed(4) : '—';
@@ -645,8 +648,11 @@
       });
       add({
         key: 'stock_status', label: '库存状态', cls: 'text', sortDir: 1, sortVal: (r) => r.stock_status || '',
-        tip: 'Stock at Takealot Total = 0 且 My SoH > 0 → 预售中；否则 → 官方寄售',
-        render: (r) => `<span class="badge ${r.stock_status === '预售中' ? 'badge-amber' : 'badge-blue'}" data-tip="Stock at Takealot Total = 0 且 My SoH > 0 → 预售中；否则官方寄售">${esc(r.stock_status || '—')}</span>`,
+        tip: 'offer_export 状态 Not Buyable → 不可售（红色）；Buyable 时按 Stock at Takealot Total = 0 且 My SoH > 0 → 预售中，否则 → 官方寄售',
+        render: (r) => {
+          if (r.stock_status === '不可售') return `<span class="stock-off" data-tip="offer_export 状态为 Not Buyable，当前不可售">不可售</span>`;
+          return `<span class="badge ${r.stock_status === '预售中' ? 'badge-amber' : 'badge-blue'}" data-tip="Stock at Takealot Total = 0 且 My SoH > 0 → 预售中；否则官方寄售">${esc(r.stock_status || '—')}</span>`;
+        },
         csv: (r) => r.stock_status || '',
       });
       add({
@@ -664,7 +670,7 @@
     if (store) {
       add({
         key: 'min_price_r', label: '最低售价R', sortDir: -1,
-        tip: '最低售价R：取自产品信息表的最低售价R（店铺在售视图不做 offer 价兜底）；在售价格R 低于该值时标红加粗',
+        tip: '最低售价R：取自产品信息表的最低售价R（店铺已上架视图不做 offer 价兜底）；在售价格R 低于该值时标红加粗',
         render: (r) => {
           if (!isNum(r.min_price_r)) return DASH;
           const low = isNum(r.selling_price) && r.selling_price < r.min_price_r;
@@ -905,7 +911,7 @@
         <span class="pp-kpi-name">${esc(m.label)}</span>
       </label>`;
     }).join('');
-    const html = `<div class="pp-head"><b>在售统计项</b><span class="pp-sub">已选 ${state.kpiKeys.length}/${KPI_MAX}</span></div>
+    const html = `<div class="pp-head"><b>统计项</b><span class="pp-sub">已选 ${state.kpiKeys.length}/${KPI_MAX}</span></div>
       <div class="pp-note">已选中的项目按住 ⋮⋮ 上下拖动可调整卡片顺序；最多同时展示 ${KPI_MAX} 个${state.kpiKeys.length >= KPI_MAX ? '（已满，先取消一项再勾选）' : ''}</div>
       <div class="pp-list" id="ppKpiList">${onRows}${offRows}</div>
       <div class="pp-foot"><button type="button" class="pp-reset" data-pp-reset="kpi">恢复默认</button></div>`;
@@ -944,7 +950,17 @@
   }
 
   // ---------------- 筛选 / 排序 / 表格 ----------------
+  // 列表数据：店铺视图只展示已上架（Buyable + Not Buyable），已下架不展示
   function sourceRows() {
+    if (state.scope === 'store') {
+      const all = (state.storeData && state.storeData.rows) || [];
+      return all.filter((r) => r.listed);
+    }
+    return state.rows;
+  }
+
+  // 统计卡片数据：店铺视图按 offer_export 全部四种状态统计（Buyable / Not Buyable / Disabled by Seller / Disabled by Takealot）
+  function statRows() {
     if (state.scope === 'store') return (state.storeData && state.storeData.rows) || [];
     return state.rows;
   }
@@ -1005,7 +1021,7 @@
       el.innerHTML = '<div class="kpi kpi-loading">正在加载店铺统计…</div>';
       return;
     }
-    const rows = sourceRows();
+    const rows = statRows();
     const d = state.storeData;
     const keys = state.kpiKeys.filter((k) => STORE_METRICS.some((m) => m.key === k)).slice(0, KPI_MAX);
     const metrics = keys.map((k) => STORE_METRICS.find((m) => m.key === k)).filter(Boolean);
@@ -1025,7 +1041,7 @@
     const d = state.storeData;
     el.hidden = false;
     el.innerHTML = `
-      <span class="sb-item"><b>${esc(d.store)}</b> 在售产品</span>
+      <span class="sb-item"><b>${esc(d.store)}</b> 已上架产品</span>
       <span class="sb-item">销售数据截至 <b>${(d.sales_ref || '—').slice(0, 10)}</b></span>
       <span class="sb-item">退货数据截至 <b>${(d.returns_ref || '—').slice(0, 10)}</b></span>
       <span class="sb-item">近30天窗口 <b>${(d.cut30 || '—').slice(0, 10)} ~ ${(d.sales_ref || '—').slice(0, 10)}</b></span>
@@ -1043,7 +1059,7 @@
       renderKpis();
       renderStoreBanner();
       thead.innerHTML = '';
-      tbody.innerHTML = `<tr><td class="empty-cell" style="padding:46px;text-align:center;color:#6b7189">正在加载店铺在售产品…</td></tr>`;
+      tbody.innerHTML = `<tr><td class="empty-cell" style="padding:46px;text-align:center;color:#6b7189">正在加载店铺已上架产品…</td></tr>`;
       pager.innerHTML = '';
       return;
     }
@@ -1081,7 +1097,7 @@
     const pageRows = rows.slice(start, start + state.pageSize);
 
     if (!pageRows.length) {
-      tbody.innerHTML = `<tr><td class="empty-cell" colspan="${cols.length || 1}" style="padding:46px;text-align:center;color:#6b7189">${state.scope === 'store' ? '该店铺当前没有在售产品，或尚未上传该店铺的 offer_export' : '没有符合条件的产品'}</td></tr>`;
+      tbody.innerHTML = `<tr><td class="empty-cell" colspan="${cols.length || 1}" style="padding:46px;text-align:center;color:#6b7189">${state.scope === 'store' ? '该店铺当前没有已上架产品，或尚未上传该店铺的 offer_export' : '没有符合条件的产品'}</td></tr>`;
     } else {
       tbody.innerHTML = pageRows.map((r) => '<tr>' + cols.map((c) => {
         const cls = [c.cls || '', c.sticky ? 'sticky' : ''].filter(Boolean).join(' ');
@@ -1158,21 +1174,21 @@
 
   function buildStoreSelect() {
     const sel = $('#storeSelect');
-    sel.innerHTML = state.stores.map((s) => `<option value="${s.store_no}">${s.store} · 在售 ${s.buyable}</option>`).join('');
+    sel.innerHTML = state.stores.map((s) => `<option value="${s.store_no}">${s.store} · 已上架 ${s.listed}</option>`).join('');
     if (!state.storeNo) {
-      const first = state.stores.find((s) => s.buyable > 0);
+      const first = state.stores.find((s) => s.listed > 0);
       state.storeNo = first ? first.store_no : 8;
     }
     sel.value = String(state.storeNo);
   }
 
-  // 上传/恢复数据后，把「店铺在售」下拉与上传卡片的归属店铺下拉（在售 N）同步成最新
+  // 上传/恢复数据后，把「店铺已上架」下拉与上传卡片的归属店铺下拉（已上架 N）同步成最新
   function syncStoreSelects() {
     if (!state.stores || !state.stores.length) return;
     const sel = $('#storeSelect');
     if (sel && sel.options.length) {
       const cur = sel.value || String(state.storeNo || '');
-      sel.innerHTML = state.stores.map((s) => `<option value="${s.store_no}">${s.store} · 在售 ${s.buyable}</option>`).join('');
+      sel.innerHTML = state.stores.map((s) => `<option value="${s.store_no}">${s.store} · 已上架 ${s.listed}</option>`).join('');
       const pick = cur && state.stores.some((s) => String(s.store_no) === cur) ? cur : String(state.storeNo || '');
       if (pick) sel.value = pick;
     }
@@ -1181,7 +1197,7 @@
       if (!el) return;
       const cur = el.value || 'auto';
       el.innerHTML = '<option value="auto">自动识别店铺</option>' +
-        state.stores.map((s) => `<option value="${s.store_no}">${s.store}（在售 ${s.buyable}）</option>`).join('');
+        state.stores.map((s) => `<option value="${s.store_no}">${s.store}（已上架 ${s.listed}）</option>`).join('');
       el.value = cur && el.querySelector(`option[value="${cur}"]`) ? cur : 'auto';
     });
   }
@@ -1232,7 +1248,7 @@
     const d = new Date();
     const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
     a.href = URL.createObjectURL(blob);
-    a.download = state.scope === 'store' ? `运营中台_${storeName(state.storeNo)}在售_${stamp}.csv` : `运营中台_全部产品_${stamp}.csv`;
+    a.download = state.scope === 'store' ? `运营中台_${storeName(state.storeNo)}已上架_${stamp}.csv` : `运营中台_全部产品_${stamp}.csv`;
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
@@ -1278,7 +1294,7 @@
 
   function cardHtml(d) {
     const storeRow = d.needStore
-      ? `<div class="uc-row"><label>归属店铺</label><select class="input store-pick" id="pick-${d.kind}"><option value="auto">自动识别店铺</option>${state.stores.map((s) => `<option value="${s.store_no}">${s.store}（在售 ${s.buyable}）</option>`).join('')}</select></div>`
+      ? `<div class="uc-row"><label>归属店铺</label><select class="input store-pick" id="pick-${d.kind}"><option value="auto">自动识别店铺</option>${state.stores.map((s) => `<option value="${s.store_no}">${s.store}（已上架 ${s.listed}）</option>`).join('')}</select></div>`
       : '';
     return `<div class="upload-card panel" data-kind="${d.kind}" data-scope="${d.scope}">
       <div class="uc-head">

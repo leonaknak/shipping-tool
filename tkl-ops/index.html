@@ -45,7 +45,7 @@
     <header class="topbar">
       <div class="topbar-left">
         <h1 id="pageTitle">产品列表</h1>
-        <div class="page-sub" id="pageSub">A · 全部产品利润测算与店铺在售视图</div>
+        <div class="page-sub" id="pageSub">A · 全部产品利润测算与店铺已上架视图</div>
       </div>
       <div class="topbar-right">
         <div class="hud-card" id="hudCard">
@@ -69,7 +69,7 @@
       <div class="toolbar panel">
         <div class="seg" id="scopeSeg">
           <button class="seg-btn active" data-scope="all">全部产品<span class="seg-cnt" id="cntAll">0</span></button>
-          <button class="seg-btn" data-scope="store">店铺在售<span class="seg-cnt" id="cntStore">0</span></button>
+          <button class="seg-btn" data-scope="store">店铺已上架<span class="seg-cnt" id="cntStore">0</span></button>
         </div>
         <select class="input store-select" id="storeSelect" hidden></select>
         <div class="search-box">
@@ -149,63 +149,77 @@
     <!-- ================= C 配置 ================= -->
     <section class="view" id="view-config" hidden>
       <div class="config-top">
-        <div class="config-col">
-          <div class="panel">
-            <div class="panel-head">
-              <h2>实时汇率</h2>
-              <span class="badge badge-green">自动每日更新</span>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>实时汇率</h2>
+            <span class="badge badge-green">自动每日更新</span>
+          </div>
+          <div class="cfg-body">
+            <div class="rate-big">
+              <span class="rate-big-label">1 CNY =</span>
+              <span class="rate-big-val" id="cfgRate">—</span>
+              <span class="rate-big-unit">ZAR</span>
             </div>
-            <div class="cfg-body">
-              <div class="rate-big">
-                <span class="rate-big-label">1 CNY =</span>
-                <span class="rate-big-val" id="cfgRate">—</span>
-                <span class="rate-big-unit">ZAR</span>
-              </div>
-              <div class="rate-meta">
-                <div><span>中间价日期</span><b id="cfgRateBiz">—</b></div>
-                <div><span>最后更新</span><b id="cfgRateUpdated">—</b></div>
-                <div><span>数据来源</span><b id="cfgRateSource">—</b></div>
-                <div><span>更新状态</span><b id="cfgRateState">—</b></div>
-              </div>
-              <div class="cfg-actions">
-                <button class="btn btn-outline" id="btnRefreshRate">立即更新汇率</button>
-                <button class="btn btn-outline" id="btnManualRate">手动填写汇率</button>
-                <span class="hint">取自中国外汇交易中心公布的人民币汇率中间价（人民币/南非兰特），每个自然日自动获取一次；网络受限时可手动填写</span>
-              </div>
+            <div class="rate-meta">
+              <div><span>中间价日期</span><b id="cfgRateBiz">—</b></div>
+              <div><span>最后更新</span><b id="cfgRateUpdated">—</b></div>
+              <div><span>数据来源</span><b id="cfgRateSource">—</b></div>
+              <div><span>更新状态</span><b id="cfgRateState">—</b></div>
+            </div>
+            <div class="cfg-actions">
+              <button class="btn btn-outline" id="btnRefreshRate">立即更新汇率</button>
+              <button class="btn btn-outline" id="btnManualRate">手动填写汇率</button>
+              <span class="hint">取自中国外汇交易中心公布的人民币汇率中间价（人民币/南非兰特），每个自然日自动获取一次；网络受限时可手动填写</span>
             </div>
           </div>
+        </div>
 
-          <div class="panel">
-            <div class="panel-head">
-              <h2>费用参数</h2>
-              <span class="hint">修改后作用于全部产品的毛利测算</span>
+        <div class="panel" id="panelMetrics">
+          <div class="panel-head">
+            <h2>指标颜色分级</h2>
+            <span class="hint">四档：绿色 = 安全 · 蓝色 = 关注 · 黄棕色 = 提醒 · 红色加粗 = 警告预警</span>
+          </div>
+          <div class="cfg-body">
+            <div class="metric-grid" id="metricGrid"></div>
+            <div class="cfg-actions" style="margin-top:12px">
+              <button class="btn btn-primary" id="btnSaveMetrics">保存颜色分级</button>
+              <span class="hint">作用于「毛利率 / 近6个月退货率 / SLA退货率」的表格数值与统计卡片的颜色</span>
             </div>
-            <div class="cfg-body">
-              <div class="fee-grid">
-                <div class="fee-field">
-                  <label class="pf-label" for="feeDelivery">送仓费 <em>R / 件</em></label>
-                  <div class="input-affix"><span>R</span><input class="input" type="number" step="0.01" min="0" id="feeDelivery"></div>
-                </div>
-                <div class="fee-field">
-                  <label class="pf-label" for="feePlatform">平台费率 <em>%</em></label>
-                  <div class="input-affix"><input class="input" type="number" step="0.01" min="0" max="100" id="feePlatform"><span>%</span></div>
-                </div>
-                <div class="fee-field">
-                  <label class="pf-label" for="feeAd">广告费率 <em>% · 不含VAT</em></label>
-                  <div class="input-affix"><input class="input" type="number" step="0.01" min="0" max="100" id="feeAd"><span>%</span></div>
-                  <div class="field-hint">输入值 ×1.15 计入，实际扣费 <b id="adEff">—</b></div>
-                </div>
-                <div class="fee-field">
-                  <label class="pf-label" for="feeLoss">损耗率 <em>%</em></label>
-                  <div class="input-affix"><input class="input" type="number" step="0.01" min="0" max="100" id="feeLoss"><span>%</span></div>
-                </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-top config-top-2" style="margin-top:16px">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>费用参数</h2>
+            <span class="hint">修改后作用于全部产品的毛利测算</span>
+          </div>
+          <div class="cfg-body">
+            <div class="fee-grid">
+              <div class="fee-field">
+                <label class="pf-label" for="feeDelivery">送仓费 <em>R / 件</em></label>
+                <div class="input-affix"><span>R</span><input class="input" type="number" step="0.01" min="0" id="feeDelivery"></div>
               </div>
-              <div class="formula-box">
-                <b>毛利额R</b> = 最低售价R ×（1 − 平台费率 − 广告费率×1.15 − 损耗率）− 头程¥×汇率 − 尾程送仓R − 配送费R（含VAT）− 采购成本¥×汇率
+              <div class="fee-field">
+                <label class="pf-label" for="feePlatform">平台费率 <em>%</em></label>
+                <div class="input-affix"><input class="input" type="number" step="0.01" min="0" max="100" id="feePlatform"><span>%</span></div>
               </div>
-              <div class="cfg-actions">
-                <button class="btn btn-primary" id="btnSaveFees">保存费用参数</button>
+              <div class="fee-field">
+                <label class="pf-label" for="feeAd">广告费率 <em>% · 不含VAT</em></label>
+                <div class="input-affix"><input class="input" type="number" step="0.01" min="0" max="100" id="feeAd"><span>%</span></div>
+                <div class="field-hint">输入值 ×1.15 计入，实际扣费 <b id="adEff">—</b></div>
               </div>
+              <div class="fee-field">
+                <label class="pf-label" for="feeLoss">损耗率 <em>%</em></label>
+                <div class="input-affix"><input class="input" type="number" step="0.01" min="0" max="100" id="feeLoss"><span>%</span></div>
+              </div>
+            </div>
+            <div class="formula-box">
+              <b>毛利额R</b> = 最低售价R ×（1 − 平台费率 − 广告费率×1.15 − 损耗率）− 头程¥×汇率 − 尾程送仓R − 配送费R（含VAT）− 采购成本¥×汇率
+            </div>
+            <div class="cfg-actions">
+              <button class="btn btn-primary" id="btnSaveFees">保存费用参数</button>
             </div>
           </div>
         </div>
@@ -219,20 +233,6 @@
             <table class="table tier-table" id="tierTable"></table>
           </div>
           <div class="panel-note" id="tierNote"></div>
-        </div>
-      </div>
-
-      <div class="panel" style="margin-top:16px" id="panelMetrics">
-        <div class="panel-head">
-          <h2>指标颜色分级</h2>
-          <span class="hint">四档：绿色 = 安全 · 蓝色 = 关注 · 黄棕色 = 提醒 · 红色加粗 = 警告预警</span>
-        </div>
-        <div class="cfg-body">
-          <div class="metric-grid" id="metricGrid"></div>
-          <div class="cfg-actions" style="margin-top:12px">
-            <button class="btn btn-primary" id="btnSaveMetrics">保存颜色分级</button>
-            <span class="hint">作用于「毛利率 / 近6个月退货率 / SLA退货率」的表格数值与在售统计卡片的颜色</span>
-          </div>
         </div>
       </div>
 

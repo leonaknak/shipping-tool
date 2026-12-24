@@ -83,9 +83,35 @@
     bindRight();
   }
 
+  // 把导航条实际高度写到 --tbn-h，页面用 padding-top:var(--tbn-h) 让位（手机端导航换行时自动适配）
+  function syncHeight() {
+    var bar = document.getElementById('tbnBar');
+    if (!bar) return;
+    var h = Math.ceil(bar.getBoundingClientRect().height) || 48;
+    document.documentElement.style.setProperty('--tbn-h', h + 'px');
+  }
+
+  // 手机端工具胶囊横向可滑动：把当前所在工具滚到中间，方便一眼看到
+  function centerActive() {
+    var links = document.querySelector('#tbnBar .tbn-links');
+    var act = links && links.querySelector('.tbn-link.active');
+    if (!links || !act) return;
+    if (links.scrollWidth <= links.clientWidth + 1) return;
+    var lr = links.getBoundingClientRect();
+    var ar = act.getBoundingClientRect();
+    links.scrollLeft += (ar.left + ar.width / 2) - (lr.left + lr.width / 2);
+  }
+
   function boot() {
     mount();
-    document.addEventListener('toolbox:auth-change', repaintRight);
+    syncHeight();
+    centerActive();
+    window.addEventListener('resize', syncHeight);
+    if (window.ResizeObserver) {
+      var bar = document.getElementById('tbnBar');
+      if (bar) new ResizeObserver(syncHeight).observe(bar);
+    }
+    document.addEventListener('toolbox:auth-change', function () { repaintRight(); syncHeight(); });
     window.addEventListener('storage', repaintRight);
   }
 

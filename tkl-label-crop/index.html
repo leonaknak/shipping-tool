@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TKL标签裁剪 | 跨境工具箱</title>
 <link rel="stylesheet" href="./style.css">
-<link rel="stylesheet" href="../toolbox-ui.css">
-<script src="../toolbox-auth.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -68,6 +66,7 @@
             <button class="btn btn-primary" id="btnOpenSafe" hidden>打开安全版（可自动保存）</button>
           </div>
           <div class="hint" style="margin-top:6px" id="dirNote"></div>
+          <label class="lc-chk" title="仅删除本次拖入、且保存成功的源 PDF；不可恢复"><input type="checkbox" id="chkDelSrc" checked> 保存成功后删除拖入的源 PDF（原位置直接删除，不进回收站）</label>
 
           <div class="lc-section-title"><span>编码匹配表<a href="#" id="btnTpl" class="lc-tpl-link">下载模板</a></span><span class="hint">用于补全 ERPsku / 尺寸 / 重量 / 英文申报品名</span></div>
           <div class="lc-map-box">
@@ -100,6 +99,7 @@
             <div class="pf-hero-item"><div class="pf-hero-label">输出文件</div><div class="pf-hero-val" id="valFiles">0</div><div class="pf-hero-sub">PDF + 送仓信息.txt</div></div>
             <div class="pf-hero-item"><div class="pf-hero-label">编码匹配</div><div class="pf-hero-val" id="valMatch">0/0</div><div class="pf-hero-sub">成功 / 产品总数</div></div>
           </div>
+          <div class="lc-note" id="matchNote" hidden></div>
 
           <div id="inputList"></div>
 
@@ -117,12 +117,111 @@
             </table>
           </div>
           <div class="hint-box" style="margin-top:16px">
-            首次使用设置一次保存文件夹（建议在桌面新建一个文件夹，如 PO），以后拖入 PDF 就自动在这个文件夹里新建 {PO} 子文件夹并写入全部结果，同一 PO 重复处理会覆盖同名文件。编码匹配表按需上传（可选）。
+            首次使用设置一次保存文件夹（建议在桌面新建一个文件夹，如 PO），以后拖入 PDF 就自动在这个文件夹里新建 {PO} 子文件夹并写入全部结果（没有该子文件夹会自动建），同一 PO 重复处理会覆盖同名文件。编码匹配表按需上传（可选）。保存成功后默认删除本次拖入的源 PDF，不需要可取消勾选。
           </div>
         </div>
       </div>
     </div>
   </section>
+
+  <details class="lc-logic" id="logicPanel">
+    <summary>功能逻辑说明（点开查看 · 按处理顺序 · 可一键复制整段给助手做修改）</summary>
+    <div class="lc-logic-bar">
+      <button class="btn btn-outline btn-sm" id="btnCopyLogic" type="button">复制全部逻辑</button>
+      <span class="hint">与当前页面代码一致；改规则时先改这里再改代码，两边不容易跑偏</span>
+    </div>
+<pre class="lc-logic-text" id="logicText">TKL标签裁剪 · 功能逻辑说明（与当前页面代码同步，按处理顺序）
+
+一、输入与文件识别（按文件名前缀分类，不区分大小写）
+1. product_labels*.pdf   → 产品标签：拆成每产品一枚
+2. shipping_labels*.pdf  → 送仓标签：整份去白边裁剪
+3. shipping_note*.pdf    → 送仓单：只改名复制（另抽数据写汇总 txt）
+4. takealot_courier*.pdf → TFS 上门取件单：只改名复制
+5. TKL* / TALB*.pdf      → Takealot 预约确认单：只改名复制
+6. 其他 *.pdf            → 正文含 Booking Confirmation 按第 5 条处理；否则整份裁剪并改名
+7. 非 .pdf 文件自动忽略
+
+二、PO 号识别（按顺序取第一个命中的）
+1. 送仓标签文件里识别出的 PO Number
+2. 各 PDF 正文 "PO Number: 数字" 出现次数最多的
+3. 跳过改名的单据正文里再搜一次
+4. 文件名里的 PO_数字 / PO-数字
+5. 仍找不到 → 报「未能从文件中识别 PO Number」
+
+三、产品标签拆分（product_labels）
+1. 定位标签起点：内容流里满足 1 0 0 1 x y cm 且后面紧跟 0 0 0 RG 的位置；单枚标签约 103.24 × 72.25 pt
+2. 从起点到下一枚标签之间，取文本片段拼成 12 位数字，规则 9 + 6位 + 6位 = 条码（990…）
+3. 同一文件内相同条码只保留第一枚（一个产品只留一枚标签）
+4. 每枚标签单独生成 1 页 PDF：裁到标签范围（四周外扩 3.4pt），命名 {条码}_product_labels.pdf
+
+四、送仓标签 / 其他 PDF 裁剪
+1. 算页面内容实际边界 bbox，四边各外扩 3.4pt，限制在 MediaBox 内
+2. 重写页面的 MediaBox/CropBox/TrimBox，并把内容平移到原点
+3. 命名：{PO}_shipping_labels.pdf；其他类型：{PO}_{原文件名}.pdf
+
+五、仅改名复制（原样不改内容）
+1. shipping_note → {PO}_shipping_note.pdf
+2. takealot_courier → {PO}_takealot_courier.pdf
+3. TKL / TALB → {PO}_{原文件名}.pdf
+4. 同名文件只输出一次
+
+六、汇总 txt（{PO}_送仓信息.txt，UTF-8 带 BOM，Tab 分隔）
+固定结构：
+PO：{PO}
+{目标仓}
+送仓时间：{时间}（需送官方仓 / TFS上门取件）
+预约编号：{编号}
+海外仓出库单号：
+备注：
+产品列表：
+{MP Takealot Barcode}  {TSIN}  {SKU}  {Units}  {ERPsku}  {长}x{宽}x{高}cm  {重量}kg  {英文申报品名}
+
+1. 目标仓：从 Shipment Name 里取 PO-数字-日期- 后面的仓库代号（如 JHB-1、JHB-2、DBN3-1）
+2. 送仓时间与预约编号（二选一，TKL/TALB 优先）：
+   · TKL/TALB 预约确认单：送仓时间 = Time Slot + Date of Booking（如 06:00 Dec 30, 2026）；
+     预约编号 = Booking Reference Number
+   · takealot_courier 取件单：送仓时间 = Date（如 2026-12-21）；预约编号 = Reference
+   · 两者都没有 → 留空
+3. 产品行：从 shipping_note 的表格按列坐标取 MP Takealot Barcode / TSIN / SKU / Units
+   （Barcode 为 10~14 位数字的行；列对不齐时按条形码右侧片段顺序兜底：TSIN → SKU → Units）
+4. 产品行最后 4 列来自编码匹配表按 SKU 匹配的结果：
+   顺序为 ERPsku、长x宽x高cm、重量kg、英文申报品名
+   匹配不到 → 这 4 列都写「未登记」
+
+七、编码匹配表（xlsx，本地记住；不上传也能用，只是后 4 列为未登记）
+1. 表头：ERPsku、产品标题、英文申报品名、产品重量(KG)、长(CM)、宽(CM)、高(CM)、1店编码…N店编码
+   支持任意 N 个店铺列；表头容错空格、全角括号、店铺编码/条形码等写法
+2. 自动在多个工作表里找含 ERPsku 的表头行（前 12 行内）
+3. 一个单元格可放多个编码（逗号/分号/换行分隔）；「未登记」「0」、空白 = 没有编码
+4. SKU 匹配优先级（用 shipping_note 的 SKU 去比对表里所有店铺编码）：
+   ① 精确一致
+   ② 忽略大小写、去掉 - _ . 空格等符号后一致（如 CD-065-TKL = cd 065 tkl）
+   ③ 拆成两段后两段词相同、只是前后顺序互换（如 065-SCTA = SCTA-065）
+   ④ 写法容错：两段里有一段编号完全相同，另一段是同一店铺缩写的前缀关系（SCT ↔ SCTA），
+      且全表只有一个 ERP 产品符合 → 判为同一产品。例：
+      065-SCTA → SCT-065（FH-HOME065）；095-SCTA → SCT-095（FH-HOME095）；
+      FHGC260831201-SCTA → SCT-FHGC260831201（FHGC260831201）
+   ⑤ 找不到，或同时命中多个不同 ERP 产品 → 未登记
+5. 页面显示：精确 X 条 / 写法容错 Y 条 / 未登记 Z 条；容错命中的会列出 SKU → 表内编码；
+   有未登记时列出 SKU
+6. 长期方案：新店铺（如 SCTA）在表中加一列「N店编码」填它自己的 SKU，就会直接命中 ① 精确
+
+八、输出与保存
+1. 所有结果统一放进 {保存文件夹}\{PO}\ 子文件夹；该子文件夹不存在时自动新建，同名文件覆盖
+2. 保存文件夹点「设置保存文件夹」选一次即记住（建议先在桌面建一个 PO 文件夹）；
+   下次打开页面若浏览器权限变成「提示」，点一下「启用保存」即可继续自动写入
+3. 保存成功后，若勾选「保存成功后删除拖入的源 PDF」：删除本次拖入且保存成功的源 PDF
+   （从原位置直接删除，不进回收站）；用「选择 PDF...」添加、或浏览器不提供删除句柄时无法自动删，会在状态栏提示
+4. 未写入文件夹时：结果表每项可点「点击下载」单独保存，或点「下载全部 ZIP」打包为 {PO}_标签输出.zip
+5. 本机桌面版（server.py 监听 127.0.0.1）额外支持直接写桌面、并可「打开文件夹」；
+   http:// 地址浏览器不开放本地目录写入，页面会引导打开 https 安全版
+6. 写入前若发现记住的文件夹已被移动/改名/删除，会自动清掉失效记忆并提示重新选一次
+
+九、范围与限制
+1. 全部在本机浏览器里完成，PDF 不上传服务器
+2. 只按文件名规则识别类型；改名后的输出（如 200269231_shipping_note.pdf）再拖入会被当作「其他 PDF」
+3. 汇总只取 shipping_note / takealot_courier / TKL / TALB 里的信息，每类取第一份有效文件</pre>
+  </details>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -134,6 +233,5 @@
 <script src="./js/pdf-engine.js"></script>
 <script src="./js/zip.js"></script>
 <script src="./js/app.js"></script>
-<script src="../toolbox-nav.js"></script>
 </body>
 </html>

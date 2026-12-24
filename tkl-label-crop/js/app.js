@@ -50,9 +50,9 @@
       r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('kv')) r.result.createObjectStore('kv'); };
       r.onerror = () => reject(r.error);
       r.onsuccess = () => {
-        const tx = r.result.transaction('kv', action === 'set' ? 'readwrite' : 'readonly');
+        const tx = r.result.transaction('kv', action === 'get' ? 'readonly' : 'readwrite');
         const st = tx.objectStore('kv');
-        const req = action === 'set' ? st.put(value, key) : st.get(key);
+        const req = action === 'get' ? st.get(key) : (action === 'del' ? st.delete(key) : st.put(value, key));
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       };
@@ -153,12 +153,35 @@
     box.appendChild(list);
   }
 
+  const LS_DEL_SRC = 'lc_del_src_v1';
+
+  function renderMatchNote(res) {
+    const box = $('matchNote');
+    const m = res.summary || {};
+    if (!m.total) { box.hidden = true; return; }
+    const fuzzy = m.fuzzy || 0;
+    const un = m.unmatched || [];
+    let html = '编码匹配：精确 ' + (m.exact || 0) + ' 条 · 写法容错 ' + fuzzy + ' 条 · 未登记 ' + un.length + ' 条';
+    if (fuzzy) {
+      const fl = (m.rows || []).filter(r => r.via === '写法容错').slice(0, 8)
+        .map(r => r.sku + ' → ' + r.matchedCode);
+      html += '<div class="lc-note-sub">写法容错命中（同一产品、SKU 写法不同）：' + fl.join('；') + '</div>';
+    }
+    if (un.length) {
+      html += '<div class="lc-note-sub">未登记 SKU：' + un.slice(0, 15).join('、')
+        + (un.length > 15 ? ' 等' : '') + '（在编码匹配表补充对应店铺编码列后重新上传即可）</div>';
+    }
+    box.innerHTML = html;
+    box.hidden = false;
+  }
+
   function renderOutputs(res, saved) {
     $('valPo').textContent = res.po || '—';
     $('valWh').textContent = res.summary && res.summary.warehouse ? '目标仓 ' + res.summary.warehouse : '目标仓';
     $('valFiles').textContent = String(res.outputs.length);
     const m = res.summary || {};
     $('valMatch').textContent = (m.matched || 0) + '/' + (m.total || 0);
+    renderMatchNote(res);
     lastOutputs = res.outputs || [];
     lastPo = res.po || '';
     const actBtn = $('btnZipAll');
@@ -204,23 +227,50 @@
       : '未写入文件夹，可逐项下载或打包 ZIP';
   }
 
-  /* 写入已记住的文件夹；interactive=true 时允许弹权限确认 */
+  function fsErrorInfo(e) {
+    const nm = (e && e.name) || '';
+    if (nm === 'NotFoundError') return { ok: false, stale: true, error: '原保存文件夹已被移动、改名或删除' };
+    if (nm === 'NotAllowedError' || nm === 'NoModificationAllowedError' || nm === 'SecurityError') {
+      return { ok: false, denied: true, error: '浏览器或系统拒绝写入该文件夹' };
+    }
+    return { ok: false, error: String((e && e.message) || e) };
+  }
+
+  /* 写入已记住的文件夹：不存在 {PO} 子文件夹时自动新建；interactive=true 时允许弹权限确认 */
   async function writeToHandle(res, interactive) {
-    let perm = await dirHandle.queryPermission({ mode: 'readwrite' });
+    if (!dirHandle) return { ok: false, needGrant: true };
+    let perm;
+    try { perm = await dirHandle.queryPermission({ mode: 'readwrite' }); }
+    catch (e) { return { ok: false, stale: true, error: '记住的文件夹句柄已失效' }; }
     if (perm !== 'granted' && interactive) {
       try { perm = await dirHandle.requestPermission({ mode: 'readwrite' }); }
       catch (e) { perm = 'prompt'; }
     }
     dirPerm = perm;
     if (perm !== 'granted') return { ok: false, needGrant: true };
-    const poDir = await dirHandle.getDirectoryHandle(res.po, { create: true });
-    for (const o of res.outputs) {
-      const fh = await poDir.getFileHandle(o.name, { create: true });
-      const w = await fh.createWritable();
-      await w.write(new Blob([o.bytes]));
-      await w.close();
+    let created = false, poDir = null;
+    try {
+      try { poDir = await dirHandle.getDirectoryHandle(res.po); }
+      catch (e) {
+        if (e && e.name === 'NotFoundError') { created = true; poDir = await dirHandle.getDirectoryHandle(res.po, { create: true }); }
+        else throw e;
+      }
+    } catch (e) { return fsErrorInfo(e); }
+    let wrote = 0;
+    try {
+      for (const o of res.outputs) {
+        const fh = await poDir.getFileHandle(o.name, { create: true });
+        const w = await fh.createWritable();
+        await w.write(new Blob([o.bytes]));
+        await w.close();
+        wrote++;
+      }
+    } catch (e) {
+      const info = fsErrorInfo(e);
+      info.partial = wrote;
+      return info;
     }
-    return { ok: true };
+    return { ok: true, created, wrote };
   }
 
   async function processQueue() {
@@ -240,21 +290,22 @@
         return;
       }
       let saved = false;
-      let needGrant = false;
+      let needGrant = false, staleHandle = false, saveCreated = false;
       lastSavedKind = ''; lastSavedWhere = ''; pendingRes = null;
       if (saveMode === 'desktop' && desktopPath) {
         try {
-          const files = res.outputs.map(o => ({ name: o.name, data: toBase64(o.bytes) }));
+          const filesPayload = res.outputs.map(o => ({ name: o.name, data: toBase64(o.bytes) }));
           const r = await fetch('api/save', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ base: 'desktop', po: res.po, files })
+            body: JSON.stringify({ base: 'desktop', po: res.po, files: filesPayload })
           });
           const j = await r.json();
           if (!j.ok) throw new Error(j.error || '本机服务写入失败');
           saved = true;
           lastSavedKind = 'desktop';
           lastSavedWhere = j.dir || ('桌面\\' + res.po);
+          saveCreated = !!j.created;
         } catch (e) {
           $('warnBox').hidden = false;
           $('warnBox').innerHTML = '<strong>写入桌面失败</strong><span>' + String(e) + '</span>';
@@ -266,6 +317,7 @@
             saved = true;
             lastSavedKind = 'handle';
             lastSavedWhere = dirHandle.name + '\\' + res.po;
+            saveCreated = !!r.created;
           } else if (r.needGrant) {
             needGrant = true;
             pendingRes = res;
@@ -273,6 +325,19 @@
             $('warnBox').hidden = false;
             $('warnBox').innerHTML = '<strong>还差一次确认</strong> 浏览器要求点一下才允许写入「' + dirHandle.name
               + '」文件夹，点上方「启用保存」后会补写这批结果。以后在弹窗里选「每次访问时允许」就不会再问。';
+          } else if (r.stale) {
+            staleHandle = true;
+            dirHandle = null; dirPerm = ''; saveMode = 'none';
+            try { await idb('del', 'outDir'); } catch (e2) { /* ignore */ }
+            renderDirInfo();
+            $('warnBox').hidden = false;
+            $('warnBox').innerHTML = '<strong>原保存文件夹已失效</strong> ' + (r.error || '')
+              + '。文件已生成，可点「下载全部 ZIP」保存；点「设置保存文件夹」重新选一次即可恢复自动保存。';
+          } else {
+            $('warnBox').hidden = false;
+            $('warnBox').innerHTML = '<strong>写入文件夹失败</strong> ' + (r.error || '')
+              + (r.partial ? '（已写入 ' + r.partial + ' 个，其余未写入）' : '')
+              + (r.denied ? '；请确认文件夹不是只读，或换一个文件夹（如桌面\PO）' : '');
           }
         } catch (e) {
           $('warnBox').hidden = false;
@@ -286,13 +351,26 @@
       }
       $('progressBar').style.width = '100%';
       renderOutputs(res, saved);
+      let delNote = '';
+      if (saved && $('chkDelSrc') && $('chkDelSrc').checked) {
+        const withSrc = files.filter(f => f.src);
+        if (withSrc.length) {
+          const d = await deleteSources(withSrc);
+          if (d.ok) delNote = '；已删除源 PDF ' + d.ok + ' 个';
+          if (d.fail) delNote += '；' + d.fail + ' 个源文件浏览器未能删除，请手动删';
+        }
+        const noSrc = files.length - withSrc.length;
+        if (noSrc > 0 && !withSrc.length) delNote = '；源 PDF 未取得删除权限（浏览器限制），请手动删除';
+        else if (noSrc > 0) delNote += '；' + noSrc + ' 个源文件未取得删除权限';
+      }
       const m = res.summary || {};
       const base = '（编码匹配 ' + (m.matched || 0) + '/' + (m.total || 0) + '）';
       const text = saved
-        ? '完成：' + res.outputs.length + ' 个文件已写入 ' + lastSavedWhere + base
+        ? '完成：' + res.outputs.length + ' 个文件已写入 ' + lastSavedWhere
+          + (saveCreated ? '（新建 ' + res.po + ' 文件夹）' : '') + base + delNote
         : (needGrant
-          ? '已生成 ' + res.outputs.length + ' 个文件，点「启用保存」后写入文件夹' + base
-          : '完成：' + res.outputs.length + ' 个文件已生成' + base);
+          ? '已生成 ' + res.outputs.length + ' 个文件，点「启用保存」后写入文件夹' + base + '；源 PDF 暂时保留'
+          : '完成：' + res.outputs.length + ' 个文件已生成' + base + '；源 PDF 保留');
       status(text, saved ? 'green' : (needGrant ? 'blue' : 'green'));
       toast(text);
       if (res.errors && res.errors.length) console.warn('LabelCrop errors:', res.errors);
@@ -307,6 +385,47 @@
     }
   }
 
+  /* 读一个文件句柄及其所属目录句柄（删源文件要用） */
+  async function readFileHandle(fh, path, parent, out) {
+    try {
+      const f = await fh.getFile();
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      const rel = path ? path + '/' + f.name : f.name;
+      out.push({ name: rel, bytes, src: { handle: fh, parent: parent || null, fileName: f.name } });
+    } catch (e) { /* 单个文件读不到就跳过 */ }
+  }
+
+  async function walkDirHandle(dir, path, out) {
+    try {
+      for await (const [name, h] of dir.entries()) {
+        if (h.kind === 'file') await readFileHandle(h, path, dir, out);
+        else if (h.kind === 'directory') await walkDirHandle(h, path ? path + '/' + name : name, out);
+      }
+    } catch (e) { /* 跳过不可读目录 */ }
+  }
+
+  /* 处理成功后删除拖入的源 PDF：优先用父目录 removeEntry，其次用文件句柄 remove() */
+  async function deleteSources(files) {
+    let ok = 0, fail = 0;
+    const seen = new Set();
+    for (const f of files) {
+      const s = f.src;
+      if (!s) { fail++; continue; }
+      const key = s.parent ? (s.fileName + '|' + (f.name || '')) : (s.handle || f);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      try {
+        if (s.parent && typeof s.parent.removeEntry === 'function') {
+          await s.parent.removeEntry(s.fileName);
+        } else if (s.handle && typeof s.handle.remove === 'function') {
+          await s.handle.remove();
+        } else { fail++; continue; }
+        ok++;
+      } catch (e) { fail++; }
+    }
+    return { ok, fail };
+  }
+
   async function fileEntries(items) {
     const out = [];
     function readEntry(entry, path) {
@@ -315,9 +434,9 @@
           entry.file(f => {
             f.arrayBuffer().then(ab => {
               const name = path ? path + '/' + f.name : f.name;
-              out.push({ name, bytes: new Uint8Array(ab) });
+              out.push({ name, bytes: new Uint8Array(ab), src: null });
               resolve();
-            });
+            }, () => resolve());
           }, () => resolve());
         } else if (entry.isDirectory) {
           const reader = entry.createReader();
@@ -345,21 +464,38 @@
   }
 
   async function addFiles(fileList, dataTransferItems) {
-    let items = [];
-    if (dataTransferItems && dataTransferItems.length) {
-      items = await fileEntries(dataTransferItems);
+    let out = [];
+    // 1) 优先用 File System Handle：能拿到句柄，保存成功后才能删源 PDF
+    let handlePromises = null;
+    if (dataTransferItems && dataTransferItems.length && typeof dataTransferItems[0].getAsFileSystemHandle === 'function') {
+      handlePromises = Array.from(dataTransferItems).map(it => {
+        try { return it.getAsFileSystemHandle(); } catch (e) { return Promise.resolve(null); }
+      });
     }
-    if (!items.length) {
-      for (const f of fileList) {
-        items.push({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) });
+    if (handlePromises) {
+      const hs = await Promise.all(handlePromises.map(p => p.catch(() => null)));
+      for (const h of hs) {
+        if (!h) continue;
+        if (h.kind === 'file') await readFileHandle(h, '', null, out);
+        else if (h.kind === 'directory') await walkDirHandle(h, h.name || '', out);
       }
     }
-    items = items.filter(x => /\.pdf$/i.test(x.name));
-    if (!items.length) { toast('没有找到 PDF 文件', true); return; }
-    queue.push(...items);
+    // 2) 旧浏览器 / 浏览器不支持句柄时退回 webkitGetAsEntry
+    if (!out.length && dataTransferItems && dataTransferItems.length) {
+      try { out = await fileEntries(dataTransferItems); } catch (e) { out = []; }
+    }
+    // 3) 文件选择框：只有 File 对象，没有句柄（无法自动删源）
+    if (!out.length && fileList) {
+      for (const f of fileList) {
+        out.push({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()), src: null });
+      }
+    }
+    out = out.filter(x => /\.pdf$/i.test(x.name));
+    if (!out.length) { toast('没有找到 PDF 文件', true); return; }
+    queue.push(...out);
     updateQueueView();
     $('warnBox').hidden = true;
-    status('已加入 ' + items.length + ' 个文件，正在处理…', 'blue');
+    status('已加入 ' + out.length + ' 个文件，正在处理…', 'blue');
     processQueue();
   }
 
@@ -383,6 +519,7 @@
       lastOutputs = null; lastPo = ''; lastSavedKind = ''; lastSavedWhere = ''; pendingRes = null;
       $('btnZipAll').hidden = true;
       $('outBody').innerHTML = '';
+      $('matchNote').hidden = true;
       $('warnBox').hidden = true;
       $('valPo').textContent = '—'; $('valFiles').textContent = '0'; $('valMatch').textContent = '0/0';
       $('outHint').textContent = '';
@@ -523,6 +660,29 @@
       toast('模板已下载');
     }
     $('btnTpl').addEventListener('click', e => { e.preventDefault(); downloadTemplate(); });
+
+    const chkDel = $('chkDelSrc');
+    if (chkDel) {
+      try { chkDel.checked = localStorage.getItem(LS_DEL_SRC) !== '0'; } catch (e) { chkDel.checked = true; }
+      chkDel.addEventListener('change', () => {
+        try { localStorage.setItem(LS_DEL_SRC, chkDel.checked ? '1' : '0'); } catch (e) { /* ignore */ }
+      });
+    }
+
+    const btnCopy = $('btnCopyLogic');
+    if (btnCopy) btnCopy.addEventListener('click', async () => {
+      const txt = $('logicText').textContent;
+      let done = false;
+      try { await navigator.clipboard.writeText(txt); done = true; } catch (e) { done = false; }
+      if (!done) {
+        const ta = document.createElement('textarea');
+        ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { done = document.execCommand('copy'); } catch (e) { done = false; }
+        ta.remove();
+      }
+      toast(done ? '逻辑说明已复制，可直接粘贴给助手' : '复制失败：请手动选中文字复制', !done);
+    });
   }
 
   async function init() {

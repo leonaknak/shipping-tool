@@ -53,10 +53,11 @@
       Array.from(si.getElementsByTagName('t')).map(t => t.textContent).join(''));
   }
 
-  function firstSheetPath(entries) {
-    if (entries['xl/worksheets/sheet1.xml']) return 'xl/worksheets/sheet1.xml';
-    const keys = Object.keys(entries).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort();
-    return keys[0] || null;
+  function normHead(v) {
+    return String(v === null || v === undefined ? '' : v)
+      .replace(/[\s\u3000]+/g, '')
+      .replace(/（/g, '(').replace(/）/g, ')').replace(/：/g, ':')
+      .toLowerCase();
   }
 
   function sheetGrid(bytes, ss) {
@@ -86,60 +87,84 @@
     return rows;
   }
 
-  function parseMatchTable(arrayBuffer) {
-    const entries = readZipEntries(arrayBuffer);
-    const ss = sharedStrings(entries['xl/sharedStrings.xml']);
-    const path = firstSheetPath(entries);
-    if (!path) throw new Error('xlsx 中没有找到工作表');
-    const grid = sheetGrid(entries[path], ss);
-    if (!grid.length) throw new Error('工作表为空');
+  function sheetPaths(entries) {
+    const keys = Object.keys(entries).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k))
+      .sort((a, b) => parseInt(/(\d+)\.xml$/.exec(a)[1], 10) - parseInt(/(\d+)\.xml$/.exec(b)[1], 10));
+    if (entries['xl/worksheets/sheet1.xml']) return ['xl/worksheets/sheet1.xml'].concat(keys.filter(k => k !== 'xl/worksheets/sheet1.xml'));
+    return keys;
+  }
 
+  function parseSheetGrid(grid) {
+    // grid: [{colIndex: text}] → 找表头并映射列
     let headIdx = -1, header = null;
-    for (let i = 0; i < Math.min(5, grid.length); i++) {
-      const vals = Object.values(grid[i]).map(v => v.trim());
-      if (vals.some(v => /^ERPsku$/i.test(v))) { headIdx = i; header = grid[i]; break; }
+    for (let i = 0; i < Math.min(12, grid.length); i++) {
+      const vals = Object.values(grid[i]).map(normHead);
+      if (vals.indexOf('erpsku') >= 0) { headIdx = i; header = grid[i]; break; }
     }
-    if (headIdx < 0) throw new Error('未找到表头 ERPsku，请使用上传模板');
+    if (headIdx < 0) return null;
 
     const col = {};
     for (const k of Object.keys(header)) {
-      const v = String(header[k]).trim();
-      if (/^ERPsku$/i.test(v)) col.erpSku = Number(k);
-      else if (/英文申报品名|英文名称/.test(v)) col.enName = Number(k);
-      else if (/产品重量/.test(v)) col.weight = Number(k);
-      else if (/^长\(/.test(v)) col.L = Number(k);
-      else if (/^宽\(/.test(v)) col.W = Number(k);
-      else if (/^高\(/.test(v)) col.H = Number(k);
+      const raw = String(header[k]).trim();
+      const v = normHead(raw);
+      if (!v) continue;
+      if (v === 'erpsku') col.erpSku = Number(k);
+      else if (/^英文(申报)?(品名|名称|品名申报)/.test(v) || /英文申报品名|英文名称|英文品名/.test(v)) col.enName = Number(k);
+      else if (/重量/.test(v)) col.weight = Number(k);
+      else if (/^长/.test(v)) col.L = Number(k);
+      else if (/^宽/.test(v)) col.W = Number(k);
+      else if (/^高/.test(v)) col.H = Number(k);
+      else if (/^(产品)?标题$/.test(v)) col.title = Number(k);
       else {
-        const m = /^(\d+)店编码$/.exec(v);
+        const m = /^(?:店铺)?(\d+)店(?:编码|条形码|sku)?$/.exec(v);
         if (m) col['shop' + m[1]] = Number(k);
       }
     }
     const shopKeys = Object.keys(col).filter(k => /^shop\d+$/.test(k))
       .sort((a, b) => parseInt(a.slice(4), 10) - parseInt(b.slice(4), 10));
-    if (col.erpSku === undefined || !shopKeys.length) throw new Error('表头缺少 ERPsku 或店铺编码列');
+    if (col.erpSku === undefined || !shopKeys.length) return null;
 
     const rows = [];
     for (let i = headIdx + 1; i < grid.length; i++) {
       const g = grid[i];
-      const erpSku = g[col.erpSku] || '';
+      const erpSku = String(g[col.erpSku] || '').trim();
       if (!erpSku) continue;
       const codes = [];
       for (const sk of shopKeys) {
-        const code = g[col[sk]] || '';
-        if (code) codes.push({ code, shop: sk.slice(4) + '店编码' });
+        const cell = String(g[col[sk]] || '').trim();
+        if (!cell) continue;
+        for (const part of cell.split(/[\n\r,，;；]+/)) {
+          const code = part.trim();
+          if (code) codes.push({ code, shop: sk.slice(4) + '店编码' });
+        }
       }
       rows.push({
         erpSku,
-        enName: col.enName !== undefined ? (g[col.enName] || '') : '',
-        weight: col.weight !== undefined ? (g[col.weight] || '') : '',
-        L: col.L !== undefined ? (g[col.L] || '') : '',
-        W: col.W !== undefined ? (g[col.W] || '') : '',
-        H: col.H !== undefined ? (g[col.H] || '') : '',
+        title: col.title !== undefined ? String(g[col.title] || '').trim() : '',
+        enName: col.enName !== undefined ? String(g[col.enName] || '').trim() : '',
+        weight: col.weight !== undefined ? String(g[col.weight] || '').trim() : '',
+        L: col.L !== undefined ? String(g[col.L] || '').trim() : '',
+        W: col.W !== undefined ? String(g[col.W] || '').trim() : '',
+        H: col.H !== undefined ? String(g[col.H] || '').trim() : '',
         codes
       });
     }
-    return { rows, shopColumns: shopKeys.length, lineCount: rows.length };
+    return { rows, shopColumns: shopKeys.length };
+  }
+
+  function parseMatchTable(arrayBuffer) {
+    const entries = readZipEntries(arrayBuffer);
+    const ss = sharedStrings(entries['xl/sharedStrings.xml']);
+    const paths = sheetPaths(entries);
+    if (!paths.length) throw new Error('xlsx 中没有找到工作表');
+    for (const path of paths) {
+      let grid;
+      try { grid = sheetGrid(entries[path], ss); } catch (e) { continue; }
+      if (!grid.length) continue;
+      const res = parseSheetGrid(grid);
+      if (res) return { rows: res.rows, shopColumns: res.shopColumns, lineCount: res.rows.length, sheet: path };
+    }
+    throw new Error('未找到表头 ERPsku + 店铺编码列，请使用上传模板（可点「下载模板」对照表头）');
   }
 
   function makeTemplateXlsx() {

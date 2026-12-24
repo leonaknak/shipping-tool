@@ -135,18 +135,61 @@
   }
 
   /* matchRows: [{erpSku, enName, weight, L, W, H, codes: [{code, shop}]}] */
+  function compactCode(s) {
+    return String(s === null || s === undefined ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, '');
+  }
+  function codeTokens(s) {
+    return String(s === null || s === undefined ? '' : s).toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+  }
   function buildCodeIndex(matchRows) {
-    const exact = {}, lower = {};
+    const exact = {}, lower = {}, compact = {}, list = [];
     for (const r of (matchRows || [])) {
       for (const c of (r.codes || [])) {
         if (isUnregistered(c.code)) continue;
         const k = String(c.code).trim();
         const kl = k.toLowerCase();
-        if (!(k in exact)) exact[k] = Object.assign({ shop: c.shop }, r);
-        if (!(kl in lower)) lower[kl] = Object.assign({ shop: c.shop }, r);
+        const kc = compactCode(k);
+        if (!(k in exact)) exact[k] = Object.assign({ shop: c.shop, _code: k }, r);
+        if (!(kl in lower)) lower[kl] = Object.assign({ shop: c.shop, _code: k }, r);
+        if (kc && !(kc in compact)) compact[kc] = Object.assign({ shop: c.shop, _code: k }, r);
+        list.push({ code: k, tokens: codeTokens(k), rec: Object.assign({ shop: c.shop, _code: k }, r) });
       }
     }
-    return { exact, lower };
+    return { exact, lower, compact, list };
+  }
+
+  /* 精确 > 去符号大小写归一 > 同词不同序 > 词序互换+店铺后缀缩写容错（如 065-SCTA ↔ SCT-065） */
+  function lookupCode(index, raw) {
+    if (isUnregistered(raw)) return { hit: null, via: '' };
+    const k = String(raw).trim();
+    let hit = index.exact[k] || index.lower[k.toLowerCase()] || index.compact[compactCode(k)] || null;
+    if (hit) return { hit, via: '精确' };
+    const t = codeTokens(k);
+    if (t.length !== 2) return { hit: null, via: '' };
+    const exactSet = [], loose = [];
+    for (const item of index.list) {
+      if (item.tokens.length !== 2) continue;
+      const ct = item.tokens;
+      const sameSet = (t[0] === ct[0] && t[1] === ct[1]) || (t[0] === ct[1] && t[1] === ct[0]);
+      if (sameSet) { exactSet.push(item); continue; }
+      const shared = [];
+      const o1 = [], o2 = [];
+      for (const a of t) {
+        if (ct.indexOf(a) >= 0) shared.push(a);
+        else o1.push(a);
+      }
+      for (const b of ct) if (t.indexOf(b) < 0) o2.push(b);
+      if (shared.length === 1 && o1.length === 1 && o2.length === 1) {
+        const a = o1[0], b = o2[0];
+        if (a.length >= 2 && b.length >= 2 && (a.indexOf(b) === 0 || b.indexOf(a) === 0)) loose.push(item);
+      }
+    }
+    for (const set of [exactSet, loose]) {
+      if (!set.length) continue;
+      const erps = Array.from(new Set(set.map(x => x.rec.erpSku)));
+      if (erps.length === 1) return { hit: set[0].rec, via: '写法容错' };
+    }
+    return { hit: null, via: '' };
   }
 
   function buildSummary(po, parsed, matchRows) {
@@ -190,26 +233,37 @@
     lines.push('海外仓出库单号：');
     lines.push('备注：');
     lines.push('产品列表：');
-    let matched = 0;
-    const rows = [];
+    let matched = 0, fuzzy = 0, exactN = 0;
+    const rows = [], unmatched = [];
     for (const p of snProducts) {
       const skuRaw = String(p.sku || '').trim();
-      let hit = null;
-      if (!isUnregistered(skuRaw)) hit = index.exact[skuRaw] || index.lower[normalizeCode(skuRaw)] || null;
+      const lk = lookupCode(index, skuRaw);
+      const hit = lk.hit;
       const erpSku = hit ? String(hit.erpSku || '') : '未登记';
-      const dims = hit ? numStr(hit.L) + 'x' + numStr(hit.W) + 'x' + numStr(hit.H) + 'cm' : '未登记';
-      const weight = hit ? numStr(hit.weight) + 'kg' : '未登记';
+      let dims = '未登记';
+      if (hit) {
+        const parts = [numStr(hit.L), numStr(hit.W), numStr(hit.H)].filter(Boolean);
+        dims = parts.length === 3 ? parts.join('x') + 'cm' : (parts.length ? parts.join('x') + 'cm' : '');
+      }
+      const weight = hit && numStr(hit.weight) !== '' ? numStr(hit.weight) + 'kg' : (hit ? '' : '未登记');
       const enName = hit ? String(hit.enName || '') : '未登记';
-      if (hit) matched++;
+      if (hit) {
+        matched++;
+        if (lk.via === '写法容错') fuzzy++; else exactN++;
+      } else {
+        unmatched.push(skuRaw || '(SKU 为空)');
+      }
       rows.push({ barcode: p.barcode, tsin: p.tsin, sku: skuRaw, units: p.units,
-                  erpSku, dims, weight, enName, shop: hit ? hit.shop : '' });
+                  erpSku, dims, weight, enName, shop: hit ? hit.shop : '',
+                  matchedCode: hit ? hit._code : '', via: hit ? lk.via : '' });
       lines.push([p.barcode, p.tsin, skuRaw, p.units, erpSku, dims, weight, enName].join('\t'));
     }
-    return { text: lines.join('\r\n') + '\r\n', matched, total: snProducts.length, rows, warehouse: snWh, courier, tkl };
+    return { text: lines.join('\r\n') + '\r\n', matched, exact: exactN, fuzzy, unmatched, total: snProducts.length,
+             rows, warehouse: snWh, courier, tkl };
   }
 
   Object.assign(LC, {
     extractShippingNote, extractCourier, extractTkl, parseWarehouse,
-    buildCodeIndex, buildSummary, isUnregistered
+    buildCodeIndex, lookupCode, buildSummary, isUnregistered, compactCode, codeTokens
   });
 })(window);

@@ -54,16 +54,18 @@
           <div class="lc-row">
             <div class="lc-dir-box">
               <div style="flex:1;min-width:0">
-                <div class="lc-dir-name" id="dirName">检测保存位置…</div>
-                <div class="lc-dir-status" id="dirStatus" hidden>本机直存 · 无需浏览器授权</div>
+                <div class="lc-dir-name" id="dirName">正在检测保存位置…</div>
+                <div class="lc-dir-status" id="dirStatus" hidden></div>
               </div>
             </div>
           </div>
           <div class="lc-row" style="margin-top:8px">
-            <button class="btn btn-primary" id="btnUseDesktop">直接保存到桌面</button>
-            <button class="btn btn-outline" id="btnPickDir">选择其他文件夹</button>
+            <button class="btn btn-primary" id="btnPickDir">设置保存文件夹</button>
+            <button class="btn btn-primary" id="btnGrant" hidden>启用保存（点一下）</button>
+            <button class="btn btn-outline" id="btnUseDesktop">改存到桌面</button>
+            <button class="btn btn-primary" id="btnOpenSafe" hidden>打开安全版（可自动保存）</button>
           </div>
-          <div class="hint" style="margin-top:6px" id="dirNote">文件只在本机浏览器处理，不上传服务器；可授权文件夹按 PO 写入，或直接下载全部 ZIP</div>
+          <div class="hint" style="margin-top:6px" id="dirNote"></div>
 
           <div class="lc-section-title"><span>编码匹配表<a href="#" id="btnTpl" class="lc-tpl-link">下载模板</a></span><span class="hint">用于补全 ERPsku / 尺寸 / 重量 / 英文申报品名</span></div>
           <div class="lc-map-box">
@@ -113,7 +115,7 @@
             </table>
           </div>
           <div class="hint-box" style="margin-top:16px">
-            拖入 PDF 即自动处理，文件只在本机浏览器内生成。点「选择输出文件夹」授权后按 PO 自动建文件夹写入，或点「下载全部 ZIP」一键保存；编码匹配表按需上传（可选）。
+            首次使用设置一次保存文件夹（建议在桌面新建一个文件夹，如 PO），以后拖入 PDF 就自动在这个文件夹里新建 {PO} 子文件夹并写入全部结果，同一 PO 重复处理会覆盖同名文件。编码匹配表按需上传（可选）。
           </div>
         </div>
       </div>

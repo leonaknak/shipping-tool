@@ -4,16 +4,24 @@
   const LC = global.LC;
   const $ = id => document.getElementById(id);
   const LS_ROWS = 'lc_match_rows_v1', LS_DATE = 'lc_match_date_v1', LS_NAME = 'lc_match_name_v1';
+  const SAFE_URL = 'https://leonaknak.github.io/shipping-tool/tkl-label-crop/';
 
   let dirHandle = null;
-  let saveMode = 'desktop';
+  let dirPerm = '';           // granted / prompt / denied
+  let saveMode = 'none';      // desktop / handle / none
   let desktopPath = '';
   let matchRows = [];
   let queue = [];
   let lastOutputs = null;
   let lastPo = '';
-  let lastSavedDir = '';
+  let lastSavedKind = '';     // desktop / handle
+  let lastSavedWhere = '';
+  let pendingRes = null;      // 等待点一下授权后补写的批次
   let busy = false;
+
+  function canPickDir() {
+    return window.isSecureContext && typeof window.showDirectoryPicker === 'function';
+  }
 
   function toBase64(bytes) {
     let s = '';
@@ -73,31 +81,51 @@
 
   function renderDirInfo() {
     const hasDesktop = !!desktopPath;
-    const secure = window.isSecureContext;
-    $('btnUseDesktop').hidden = !hasDesktop;
-    $('btnPickDir').textContent = hasDesktop ? '选择其他文件夹' : '选择输出文件夹';
-    $('dirNote').textContent = hasDesktop
-      ? 'Chrome 禁止网页授权整个桌面（含 desktop.ini 系统文件），桌面保存走本机 127.0.0.1 服务，文件不外传'
-      : (secure
-        ? '云端版：文件只在本机浏览器处理，不上传服务器。点「选择文件夹」授权后按 PO 写入（Chrome 不允许选桌面/文档根目录，请选其下的子文件夹），或直接下载全部 ZIP'
-        : '当前为 HTTP 访问，浏览器不开放文件夹授权；处理完成后点「下载全部 ZIP」保存到本机，文件不上传服务器');
+    const pickable = canPickDir();
+    const show = (id, on) => { $(id).hidden = !on; };
+    const primary = (id, on) => { $(id).className = on ? 'btn btn-primary' : 'btn btn-outline'; };
+
+    show('btnGrant', false);
+    show('btnUseDesktop', false);
+    show('btnOpenSafe', false);
+    show('btnPickDir', true);
+    $('dirStatus').hidden = true;
+    $('dirStatus').style.color = '';
+
     if (saveMode === 'desktop' && hasDesktop) {
       $('dirName').textContent = '桌面 · ' + desktopPath;
       $('dirStatus').hidden = false;
-      $('dirStatus').textContent = '本机直存 · 无需浏览器授权';
-      $('btnUseDesktop').className = 'btn btn-primary';
-      $('btnPickDir').className = 'btn btn-outline';
+      $('dirStatus').textContent = '✓ 本机直存 · 以后自动建 {PO} 文件夹';
+      $('btnPickDir').textContent = '改存到其他文件夹';
+      primary('btnPickDir', false);
+      $('dirNote').textContent = '拖入 PDF 自动在桌面新建 {PO} 文件夹写入，同一 PO 覆盖同名文件。';
     } else if (saveMode === 'handle' && dirHandle) {
       $('dirName').textContent = dirHandle.name;
       $('dirStatus').hidden = false;
-      $('dirStatus').textContent = '已授权 · 可直接写入';
-      $('btnUseDesktop').className = 'btn btn-outline';
-      $('btnPickDir').className = 'btn btn-primary';
+      if (dirPerm === 'granted') {
+        $('dirStatus').textContent = '✓ 已记住 · 以后自动写入 ' + dirHandle.name + '\\{PO}';
+      } else {
+        $('dirStatus').textContent = '已记住，点一下「启用保存」即可继续用';
+        $('dirStatus').style.color = 'var(--amber)';
+        show('btnGrant', true);
+        primary('btnGrant', true);
+      }
+      $('btnPickDir').textContent = '更换文件夹';
+      primary('btnPickDir', false);
+      if (hasDesktop) { show('btnUseDesktop', true); $('btnUseDesktop').textContent = '改存到桌面'; }
+      $('dirNote').textContent = '以后拖入 PDF 自动在「' + dirHandle.name + '」里新建 {PO} 文件夹写入，不用再选。';
+    } else if (pickable) {
+      $('dirName').textContent = '尚未设置保存文件夹';
+      $('btnPickDir').textContent = '设置保存文件夹（只需一次）';
+      primary('btnPickDir', true);
+      if (hasDesktop) { show('btnUseDesktop', true); $('btnUseDesktop').textContent = '直接保存到桌面'; }
+      $('dirNote').textContent = '① 点按钮，选一个文件夹（建议先在桌面新建一个文件夹，如 PO）；② 浏览器弹窗里选「每次访问时允许」。以后拖入 PDF 就自动在这个文件夹里建 {PO} 子文件夹。';
     } else {
-      $('dirName').textContent = '尚未选择保存文件夹';
-      $('dirStatus').hidden = true;
-      $('btnUseDesktop').className = 'btn btn-outline';
-      $('btnPickDir').className = 'btn btn-primary';
+      // HTTP 地址：浏览器不开放本地文件夹写入
+      $('dirName').textContent = '当前 http:// 地址无法自动保存到文件夹';
+      show('btnPickDir', false);
+      show('btnOpenSafe', true);
+      $('dirNote').textContent = '浏览器只允许 https 地址写入本地文件夹（安全限制）。点「打开安全版」是同一个工具，在那边设置一次文件夹就能自动保存；也可以直接拖入文件，用「下载全部 ZIP」保存。';
     }
   }
 
@@ -135,10 +163,10 @@
     lastPo = res.po || '';
     const actBtn = $('btnZipAll');
     actBtn.hidden = !lastOutputs.length;
-    if (lastSavedDir) {
+    if (saved && lastSavedKind === 'desktop') {
       actBtn.textContent = '打开文件夹';
       actBtn.dataset.act = 'open';
-      actBtn.title = lastSavedDir;
+      actBtn.title = lastSavedWhere;
     } else {
       actBtn.textContent = '下载全部 ZIP';
       actBtn.dataset.act = 'zip';
@@ -172,8 +200,27 @@
       tb.appendChild(tr);
     }
     $('outHint').textContent = saved
-      ? ('目录：' + (saveMode === 'desktop' ? '桌面' : dirHandle.name) + ' / ' + res.po)
+      ? ('已保存到：' + lastSavedWhere)
       : '未写入文件夹，可逐项下载或打包 ZIP';
+  }
+
+  /* 写入已记住的文件夹；interactive=true 时允许弹权限确认 */
+  async function writeToHandle(res, interactive) {
+    let perm = await dirHandle.queryPermission({ mode: 'readwrite' });
+    if (perm !== 'granted' && interactive) {
+      try { perm = await dirHandle.requestPermission({ mode: 'readwrite' }); }
+      catch (e) { perm = 'prompt'; }
+    }
+    dirPerm = perm;
+    if (perm !== 'granted') return { ok: false, needGrant: true };
+    const poDir = await dirHandle.getDirectoryHandle(res.po, { create: true });
+    for (const o of res.outputs) {
+      const fh = await poDir.getFileHandle(o.name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(new Blob([o.bytes]));
+      await w.close();
+    }
+    return { ok: true };
   }
 
   async function processQueue() {
@@ -193,7 +240,8 @@
         return;
       }
       let saved = false;
-      lastSavedDir = '';
+      let needGrant = false;
+      lastSavedKind = ''; lastSavedWhere = ''; pendingRes = null;
       if (saveMode === 'desktop' && desktopPath) {
         try {
           const files = res.outputs.map(o => ({ name: o.name, data: toBase64(o.bytes) }));
@@ -205,40 +253,47 @@
           const j = await r.json();
           if (!j.ok) throw new Error(j.error || '本机服务写入失败');
           saved = true;
-          lastSavedDir = j.dir || '';
+          lastSavedKind = 'desktop';
+          lastSavedWhere = j.dir || ('桌面\\' + res.po);
         } catch (e) {
           $('warnBox').hidden = false;
           $('warnBox').innerHTML = '<strong>写入桌面失败</strong><span>' + String(e) + '</span>';
         }
-      } else if (dirHandle) {
+      } else if (saveMode === 'handle' && dirHandle) {
         try {
-          const perm = await dirHandle.queryPermission({ mode: 'readwrite' });
-          if (perm !== 'granted') await dirHandle.requestPermission({ mode: 'readwrite' });
-          const poDir = await dirHandle.getDirectoryHandle(res.po, { create: true });
-          for (const o of res.outputs) {
-            const fh = await poDir.getFileHandle(o.name, { create: true });
-            const w = await fh.createWritable();
-            await w.write(new Blob([o.bytes]));
-            await w.close();
+          const r = await writeToHandle(res, true);
+          if (r.ok) {
+            saved = true;
+            lastSavedKind = 'handle';
+            lastSavedWhere = dirHandle.name + '\\' + res.po;
+          } else if (r.needGrant) {
+            needGrant = true;
+            pendingRes = res;
+            renderDirInfo();
+            $('warnBox').hidden = false;
+            $('warnBox').innerHTML = '<strong>还差一次确认</strong> 浏览器要求点一下才允许写入「' + dirHandle.name
+              + '」文件夹，点上方「启用保存」后会补写这批结果。以后在弹窗里选「每次访问时允许」就不会再问。';
           }
-          saved = true;
         } catch (e) {
           $('warnBox').hidden = false;
           $('warnBox').innerHTML = '<strong>写入失败</strong><span>' + String(e) + '</span>';
         }
       } else {
         $('warnBox').hidden = false;
-        $('warnBox').innerHTML = '<strong>尚未选择保存文件夹</strong> 文件已生成，可点「下载全部 ZIP」一次性保存到本机，或点「选择输出文件夹」授权后重拖。';
+        $('warnBox').innerHTML = canPickDir()
+          ? '<strong>尚未设置保存文件夹</strong> 文件已生成，可点「下载全部 ZIP」一次性保存到本机；点「设置保存文件夹」以后再拖入就会自动落盘。'
+          : '<strong>当前 http:// 地址不能自动保存到文件夹</strong> 文件已生成，点「下载全部 ZIP」保存到本机；想设置一次自动保存，点「打开安全版」。';
       }
       $('progressBar').style.width = '100%';
       renderOutputs(res, saved);
       const m = res.summary || {};
-      const where = (saveMode === 'desktop' ? '桌面' : dirHandle.name) + '/' + res.po;
+      const base = '（编码匹配 ' + (m.matched || 0) + '/' + (m.total || 0) + '）';
       const text = saved
-        ? '完成：' + res.outputs.length + ' 个文件已写入 ' + where
-          + '（编码匹配 ' + (m.matched || 0) + '/' + (m.total || 0) + '）'
-        : '完成：' + res.outputs.length + ' 个文件已生成（编码匹配 ' + (m.matched || 0) + '/' + (m.total || 0) + '）';
-      status(text, 'green');
+        ? '完成：' + res.outputs.length + ' 个文件已写入 ' + lastSavedWhere + base
+        : (needGrant
+          ? '已生成 ' + res.outputs.length + ' 个文件，点「启用保存」后写入文件夹' + base
+          : '完成：' + res.outputs.length + ' 个文件已生成' + base);
+      status(text, saved ? 'green' : (needGrant ? 'blue' : 'green'));
       toast(text);
       if (res.errors && res.errors.length) console.warn('LabelCrop errors:', res.errors);
     } catch (e) {
@@ -325,7 +380,7 @@
     $('btnClear').addEventListener('click', () => {
       queue = []; updateQueueView();
       $('outTable').hidden = true;
-      lastOutputs = null; lastPo = ''; lastSavedDir = '';
+      lastOutputs = null; lastPo = ''; lastSavedKind = ''; lastSavedWhere = ''; pendingRes = null;
       $('btnZipAll').hidden = true;
       $('outBody').innerHTML = '';
       $('warnBox').hidden = true;
@@ -336,16 +391,16 @@
 
     $('btnZipAll').addEventListener('click', async () => {
       if (!lastOutputs || !lastOutputs.length) { toast('暂无可下载的文件', true); return; }
-      if ($('btnZipAll').dataset.act === 'open' && lastSavedDir) {
+      if ($('btnZipAll').dataset.act === 'open' && lastSavedWhere) {
         try {
           const r = await fetch('api/open', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ dir: lastSavedDir })
+            body: JSON.stringify({ dir: lastSavedWhere })
           });
           const j = await r.json();
           if (!j.ok) throw new Error(j.error || '本机服务打开失败');
-          toast('已打开文件夹：' + lastSavedDir);
+          toast('已打开文件夹：' + lastSavedWhere);
         } catch (e) {
           toast('打开文件夹失败：' + String(e), true);
         }
@@ -375,25 +430,69 @@
       if (!desktopPath) { toast('本机服务未就绪，无法直存桌面', true); return; }
       saveMode = 'desktop';
       renderDirInfo();
-      toast('输出位置：桌面 / {PO}');
+      toast('输出位置：桌面\\{PO}');
+    });
+
+    $('btnOpenSafe').addEventListener('click', () => {
+      window.open(SAFE_URL, '_blank', 'noopener');
+    });
+
+    $('btnGrant').addEventListener('click', async () => {
+      if (!dirHandle) return;
+      try {
+        const p = await dirHandle.requestPermission({ mode: 'readwrite' });
+        dirPerm = p;
+        renderDirInfo();
+        if (p !== 'granted') { toast('还没拿到授权，可点「更换文件夹」重选', true); return; }
+        const res = pendingRes;
+        pendingRes = null;
+        if (res) {
+          const r = await writeToHandle(res, false);
+          if (r.ok) {
+            lastSavedKind = 'handle';
+            lastSavedWhere = dirHandle.name + '\\' + res.po;
+            $('warnBox').hidden = true;
+            renderOutputs(res, true);
+            const m = res.summary || {};
+            const text = '完成：' + res.outputs.length + ' 个文件已写入 ' + lastSavedWhere
+              + '（编码匹配 ' + (m.matched || 0) + '/' + (m.total || 0) + '）';
+            status(text, 'green');
+            toast(text);
+          }
+        } else {
+          toast('已启用：以后拖入 PDF 自动写入 ' + dirHandle.name + '\\{PO}');
+        }
+      } catch (e) {
+        toast('启用失败：' + String(e), true);
+      }
     });
 
     $('btnPickDir').addEventListener('click', async () => {
+      if (!canPickDir()) {
+        window.open(SAFE_URL, '_blank', 'noopener');
+        return;
+      }
       try {
         let h;
-        try { h = await showDirectoryPicker({ mode: 'readwrite' }); }
+        try { h = await showDirectoryPicker({ mode: 'readwrite', startIn: 'desktop' }); }
         catch (e) {
           if (e.name === 'AbortError') return;
-          toast('无法授权该目录，桌面请直接用「直接保存到桌面」', true);
+          toast('桌面根目录不能直接授权：在桌面新建一个文件夹（如 PO），选中它再试', true);
           return;
         }
         dirHandle = h;
+        dirPerm = 'granted';
         saveMode = 'handle';
         await idb('set', 'outDir', h);
         renderDirInfo();
-        toast('已选择输出目录：' + h.name);
+        // 换了文件夹，之前待补写的批次作废
+        if (pendingRes) {
+          pendingRes = null;
+          $('warnBox').hidden = true;
+        }
+        toast('已记住保存位置：' + h.name + ' — 以后自动建 {PO} 文件夹');
       } catch (e) {
-        if (e.name !== 'AbortError') toast('选择目录失败：' + String(e), true);
+        if (e.name !== 'AbortError') toast('选择文件夹失败：' + String(e), true);
       }
     });
 
@@ -439,14 +538,14 @@
     } catch (e) { desktopPath = ''; }
     try {
       const h = await idb('get', 'outDir');
-      if (h) {
-        const p = await h.queryPermission({ mode: 'readwrite' });
-        if (p === 'granted') {
-          dirHandle = h;
-          if (!desktopPath) saveMode = 'handle';
-        }
+      if (h && typeof h.queryPermission === 'function') {
+        dirHandle = h;
+        try { dirPerm = await h.queryPermission({ mode: 'readwrite' }); } catch (e) { dirPerm = 'prompt'; }
       }
     } catch (e) { /* IndexedDB 不可用时不影响处理 */ }
+    if (desktopPath) saveMode = 'desktop';
+    else if (dirHandle) saveMode = 'handle';
+    else saveMode = 'none';
     renderDirInfo();
     bind();
     $('resultHint').textContent = matchRows.length ? '编码表 ' + matchRows.length + ' 条已就绪' : '等待拖入文件';

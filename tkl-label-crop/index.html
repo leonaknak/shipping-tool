@@ -66,7 +66,7 @@
             <button class="btn btn-primary" id="btnOpenSafe" hidden>打开安全版（可自动保存）</button>
           </div>
           <div class="hint" style="margin-top:6px" id="dirNote"></div>
-          <label class="lc-chk" title="仅删除本次拖入、且保存成功的源 PDF；不可恢复"><input type="checkbox" id="chkDelSrc" checked> 保存成功后删除拖入的源 PDF（原位置直接删除，不进回收站）</label>
+          <label class="lc-chk" title="仅删除本次拖入或用「选择 PDF...」添加、且保存成功的源 PDF；不可恢复"><input type="checkbox" id="chkDelSrc" checked> 保存成功后删除源 PDF（原位置直接删除，不进回收站）</label>
 
           <div class="lc-section-title"><span>编码匹配表<a href="#" id="btnTpl" class="lc-tpl-link">下载模板</a></span><span class="hint">用于补全 ERPsku / 尺寸 / 重量 / 英文申报品名</span></div>
           <div class="lc-map-box">
@@ -210,8 +210,9 @@ PO：{PO}
 1. 所有结果统一放进 {保存文件夹}\{PO}\ 子文件夹；该子文件夹不存在时自动新建，同名文件覆盖
 2. 保存文件夹点「设置保存文件夹」选一次即记住（建议先在桌面建一个 PO 文件夹）；
    下次打开页面若浏览器权限变成「提示」，点一下「启用保存」即可继续自动写入
-3. 保存成功后，若勾选「保存成功后删除拖入的源 PDF」：删除本次拖入且保存成功的源 PDF
-   （从原位置直接删除，不进回收站）；用「选择 PDF...」添加、或浏览器不提供删除句柄时无法自动删，会在状态栏提示
+3. 保存成功后，若勾选「保存成功后删除源 PDF」：逐个删除本次拖入或用「选择 PDF...」添加且保存成功的源 PDF
+   （从原位置直接删除，不进回收站）；Chrome / Edge 下「选择 PDF...」也会取得文件句柄，同样可自动删源；
+   拖放时若浏览器未授予写权限，会列出具体文件名与原因，点提示框里的「再试删除」按钮即可补删
 4. 未写入文件夹时：结果表每项可点「点击下载」单独保存，或点「下载全部 ZIP」打包为 {PO}_标签输出.zip
 5. 本机桌面版（server.py 监听 127.0.0.1）额外支持直接写桌面、并可「打开文件夹」；
    http:// 地址浏览器不开放本地目录写入，页面会引导打开 https 安全版

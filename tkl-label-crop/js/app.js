@@ -17,6 +17,8 @@
   let lastSavedKind = '';     // desktop / handle
   let lastSavedWhere = '';
   let pendingRes = null;      // 等待点一下授权后补写的批次
+  let pendingFiles = null;    // 补写批次对应的源 PDF 列表
+  let lastFailedSources = null; // 自动删源失败的文件，供用户点击按钮补删
   let busy = false;
 
   function canPickDir() {
@@ -293,7 +295,7 @@
       }
       let saved = false;
       let needGrant = false, staleHandle = false, saveCreated = false;
-      lastSavedKind = ''; lastSavedWhere = ''; pendingRes = null;
+      lastSavedKind = ''; lastSavedWhere = ''; pendingRes = null; pendingFiles = null;
       if (saveMode === 'desktop' && desktopPath) {
         try {
           const filesPayload = res.outputs.map(o => ({ name: o.name, data: toBase64(o.bytes) }));
@@ -323,6 +325,7 @@
           } else if (r.needGrant) {
             needGrant = true;
             pendingRes = res;
+            pendingFiles = files;
             renderDirInfo();
             $('warnBox').hidden = false;
             $('warnBox').innerHTML = '<strong>还差一次确认</strong> 浏览器要求点一下才允许写入「' + dirHandle.name
@@ -353,18 +356,7 @@
       }
       $('progressBar').style.width = '100%';
       renderOutputs(res, saved);
-      let delNote = '';
-      if (saved && $('chkDelSrc') && $('chkDelSrc').checked) {
-        const withSrc = files.filter(f => f.src);
-        if (withSrc.length) {
-          const d = await deleteSources(withSrc);
-          if (d.ok) delNote = '；已删除源 PDF ' + d.ok + ' 个';
-          if (d.fail) delNote += '；' + d.fail + ' 个源文件浏览器未能删除，请手动删';
-        }
-        const noSrc = files.length - withSrc.length;
-        if (noSrc > 0 && !withSrc.length) delNote = '；源 PDF 未取得删除权限（浏览器限制），请手动删除';
-        else if (noSrc > 0) delNote += '；' + noSrc + ' 个源文件未取得删除权限';
-      }
+      const delNote = saved ? (await deleteAfterSave(files)) : '';
       const m = res.summary || {};
       const base = '（编码匹配 ' + (m.matched || 0) + '/' + (m.total || 0) + '）';
       const text = saved
@@ -406,26 +398,124 @@
     } catch (e) { /* 跳过不可读目录 */ }
   }
 
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+  }
+
+  function withTimeout(promise, ms) {
+    let t;
+    const guard = new Promise((_, reject) => {
+      t = setTimeout(() => reject(new DOMException('等待浏览器授权或删除超时', 'TimeoutError')), ms);
+    });
+    return Promise.race([promise, guard]).finally(() => clearTimeout(t));
+  }
+
+  async function askWritePermission(h) {
+    try {
+      if (typeof h.queryPermission !== 'function') return true;
+      let p = await h.queryPermission({ mode: 'readwrite' });
+      if (p !== 'granted' && typeof h.requestPermission === 'function') {
+        p = await withTimeout(h.requestPermission({ mode: 'readwrite' }), 8000);
+      }
+      return p === 'granted';
+    } catch (e) { return false; }
+  }
+
+  /* 拖放获得的文件句柄默认只有读权限；趁用户手势还在，提前请求写权限才能删源 */
+  async function ensureSourcesWritable(files) {
+    const hs = [];
+    const seen = new WeakSet();
+    for (const f of files) {
+      const h = f.src && f.src.handle;
+      if (h && !seen.has(h)) { seen.add(h); hs.push(h); }
+    }
+    if (!hs.length) return;
+    await Promise.all(hs.map(h => askWritePermission(h)));
+  }
+
+  /* 保存成功后统一删除本次拖入的源 PDF，并逐文件反馈失败原因 */
+  async function deleteAfterSave(files) {
+    if (!$('chkDelSrc') || !$('chkDelSrc').checked) return '';
+    const withSrc = files.filter(f => f.src);
+    const noSrc = files.filter(f => !f.src);
+    let note = '';
+    const failLines = [];
+    if (withSrc.length) {
+      const d = await deleteSources(withSrc);
+      if (d.ok) note += '；已删除源 PDF ' + d.ok + ' 个';
+      if (d.fail) {
+        note += '；' + d.fail + ' 个源文件未能删除';
+        d.failed.forEach(x => failLines.push(escapeHtml(x.name) + '：' + escapeHtml(x.err)));
+      }
+    }
+    if (noSrc.length) {
+      note += '；' + noSrc.length + ' 个源文件未取得删除权限';
+      noSrc.forEach(f => failLines.push(escapeHtml(f.name) + '：浏览器未提供删除句柄'));
+    }
+    if (failLines.length) {
+      lastFailedSources = files.filter(f => f.src);
+      $('warnBox').hidden = false;
+      $('warnBox').innerHTML = '<strong>以下源 PDF 仍在原位置，未自动删除</strong><br>'
+        + failLines.join('<br>')
+        + (lastFailedSources.length
+          ? '<br><button class="btn btn-primary btn-sm" id="btnRetryDel" type="button">再试删除这 ' + lastFailedSources.length + ' 个源 PDF</button>'
+            + '<span class="hint">　点一下重新授权并删除，文件仍在原位置</span>'
+          : '<br>可手动删除，或点「选择 PDF...」重新添加。');
+    } else {
+      lastFailedSources = null;
+    }
+    return note;
+  }
+
   /* 处理成功后删除拖入的源 PDF：优先用父目录 removeEntry，其次用文件句柄 remove() */
   async function deleteSources(files) {
-    let ok = 0, fail = 0;
-    const seen = new Set();
+    let ok = 0;
+    const failed = [];
+    const seenKeys = new Set();
+    const seenHandles = new WeakSet();
+    const parentIds = new WeakMap();
+    let pid = 0;
     for (const f of files) {
       const s = f.src;
-      if (!s) { fail++; continue; }
-      const key = s.parent ? (s.fileName + '|' + (f.name || '')) : (s.handle || f);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      try {
-        if (s.parent && typeof s.parent.removeEntry === 'function') {
-          await s.parent.removeEntry(s.fileName);
-        } else if (s.handle && typeof s.handle.remove === 'function') {
-          await s.handle.remove();
-        } else { fail++; continue; }
-        ok++;
-      } catch (e) { fail++; }
+      if (!s) { failed.push({ name: f.name, err: '浏览器未提供删除句柄' }); continue; }
+      let key = null;
+      if (s.parent) {
+        if (!parentIds.has(s.parent)) parentIds.set(s.parent, ++pid);
+        key = parentIds.get(s.parent) + '|' + s.fileName;
+        if (seenKeys.has(key)) continue;
+        seenKeys.add(key);
+      } else if (s.handle) {
+        if (seenHandles.has(s.handle)) continue;
+        seenHandles.add(s.handle);
+      } else { failed.push({ name: f.name, err: '无可用删除句柄' }); continue; }
+
+      const attempts = [];
+      if (s.parent && typeof s.parent.removeEntry === 'function') {
+        attempts.push(() => s.parent.removeEntry(s.fileName));
+      }
+      if (s.handle && typeof s.handle.remove === 'function') {
+        attempts.push(async () => {
+          if (typeof s.handle.queryPermission === 'function') {
+            const p = await withTimeout(s.handle.queryPermission({ mode: 'readwrite' }), 2000);
+            if (p !== 'granted') throw new DOMException('未获得写权限，浏览器拒绝删除', 'NotAllowedError');
+          }
+          await withTimeout(s.handle.remove(), 6000);
+        });
+      }
+      let done = false, lastErr = '';
+      for (const run of attempts) {
+        try { await run(); done = true; break; }
+        catch (e) {
+          if (e && e.name === 'NotFoundError') { done = true; break; }
+          lastErr = (e && e.name ? e.name + ': ' : '') + String((e && e.message) || e);
+        }
+      }
+      if (done) ok++;
+      else failed.push({ name: f.name, err: lastErr || '浏览器拒绝删除' });
     }
-    return { ok, fail };
+    return { ok, fail: failed.length, failed };
   }
 
   async function fileEntries(items) {
@@ -471,7 +561,12 @@
     let handlePromises = null;
     if (dataTransferItems && dataTransferItems.length && typeof dataTransferItems[0].getAsFileSystemHandle === 'function') {
       handlePromises = Array.from(dataTransferItems).map(it => {
-        try { return it.getAsFileSystemHandle(); } catch (e) { return Promise.resolve(null); }
+        try {
+          return Promise.resolve(it.getAsFileSystemHandle()).then(async h => {
+            if (h && h.kind === 'file') await askWritePermission(h);
+            return h;
+          });
+        } catch (e) { return Promise.resolve(null); }
       });
     }
     if (handlePromises) {
@@ -482,9 +577,17 @@
         else if (h.kind === 'directory') await walkDirHandle(h, h.name || '', out);
       }
     }
-    // 2) 旧浏览器 / 浏览器不支持句柄时退回 webkitGetAsEntry
-    if (!out.length && dataTransferItems && dataTransferItems.length) {
-      try { out = await fileEntries(dataTransferItems); } catch (e) { out = []; }
+    // 2) 旧浏览器 / 部分条目未取得句柄时退回 webkitGetAsEntry 补齐（补齐的文件无删除句柄）
+    if (dataTransferItems && dataTransferItems.length &&
+        (!out.length || (handlePromises && out.length < handlePromises.length))) {
+      try {
+        const fallback = await fileEntries(dataTransferItems);
+        if (!out.length) out = fallback;
+        else {
+          const has = new Set(out.map(x => x.name));
+          for (const e of fallback) if (!has.has(e.name)) out.push(e);
+        }
+      } catch (e) { if (!out.length) out = []; }
     }
     // 3) 文件选择框：只有 File 对象，没有句柄（无法自动删源）
     if (!out.length && fileList) {
@@ -494,11 +597,37 @@
     }
     out = out.filter(x => /\.pdf$/i.test(x.name));
     if (!out.length) { toast('没有找到 PDF 文件', true); return; }
+    await ensureSourcesWritable(out);
     queue.push(...out);
     updateQueueView();
     $('warnBox').hidden = true;
     status('已加入 ' + out.length + ' 个文件，正在处理…', 'blue');
     processQueue();
+  }
+
+  /* 「选择 PDF...」优先用 File System Access API，拿到文件句柄才能保存后自动删源 */
+  async function pickFiles() {
+    if (typeof window.showOpenFilePicker === 'function') {
+      try {
+        const hs = await window.showOpenFilePicker({
+          multiple: true,
+          types: [{ description: 'PDF 文件', accept: { 'application/pdf': ['.pdf'] } }]
+        });
+        const out = [];
+        for (const h of hs) await readFileHandle(h, '', null, out);
+        if (!out.length) { toast('没有找到 PDF 文件', true); return; }
+        await ensureSourcesWritable(out);
+        queue.push(...out);
+        updateQueueView();
+        $('warnBox').hidden = true;
+        status('已加入 ' + out.length + ' 个文件，正在处理…', 'blue');
+        processQueue();
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    $('fileInput').click();
   }
 
   function bind() {
@@ -510,15 +639,36 @@
       e.preventDefault(); dz.classList.remove('drag');
     }));
     dz.addEventListener('drop', e => addFiles(e.dataTransfer.files, e.dataTransfer.items));
-    dz.addEventListener('click', () => $('fileInput').click());
-    $('btnPick').addEventListener('click', () => $('fileInput').click());
+    dz.addEventListener('click', () => pickFiles());
+    $('btnPick').addEventListener('click', () => pickFiles());
     $('fileInput').addEventListener('change', e => {
       addFiles(e.target.files, null).finally(() => { e.target.value = ''; });
     });
+    $('warnBox').addEventListener('click', async e => {
+      if (e.target.id !== 'btnRetryDel' || !lastFailedSources) return;
+      const files = lastFailedSources;
+      e.target.disabled = true;
+      e.target.textContent = '正在删除…';
+      await ensureSourcesWritable(files);
+      const d = await deleteSources(files);
+      const base = $('statusText').textContent.split('；已补删源 PDF')[0];
+      if (d.fail) {
+        $('warnBox').innerHTML = '<strong>以下源 PDF 仍未删除</strong><br>'
+          + d.failed.map(x => escapeHtml(x.name) + '：' + escapeHtml(x.err)).join('<br>')
+          + '<br>可手动删除，或点「选择 PDF...」重新添加。';
+        toast('已补删 ' + d.ok + ' 个，仍有 ' + d.fail + ' 个需手动删除', true);
+      } else {
+        lastFailedSources = null;
+        $('warnBox').hidden = true;
+        toast('已补删源 PDF ' + d.ok + ' 个');
+      }
+      status(base + '；已补删源 PDF ' + d.ok + ' 个', d.fail ? 'blue' : 'green');
+    });
+
     $('btnClear').addEventListener('click', () => {
       queue = []; updateQueueView();
       $('outTable').hidden = true;
-      lastOutputs = null; lastPo = ''; lastSavedKind = ''; lastSavedWhere = ''; pendingRes = null;
+      lastOutputs = null; lastPo = ''; lastSavedKind = ''; lastSavedWhere = ''; pendingRes = null; pendingFiles = null; lastFailedSources = null;
       $('btnZipAll').hidden = true;
       $('outBody').innerHTML = '';
       $('matchNote').hidden = true;
@@ -584,7 +734,9 @@
         renderDirInfo();
         if (p !== 'granted') { toast('还没拿到授权，可点「更换文件夹」重选', true); return; }
         const res = pendingRes;
+        const filesNow = pendingFiles || [];
         pendingRes = null;
+        pendingFiles = null;
         if (res) {
           const r = await writeToHandle(res, false);
           if (r.ok) {
@@ -592,9 +744,10 @@
             lastSavedWhere = dirHandle.name + '\\' + res.po;
             $('warnBox').hidden = true;
             renderOutputs(res, true);
+            const delNote = await deleteAfterSave(filesNow);
             const m = res.summary || {};
             const text = '完成：' + res.outputs.length + ' 个文件已写入 ' + lastSavedWhere
-              + '（编码匹配 ' + (m.matched || 0) + '/' + (m.total || 0) + '）';
+              + '（编码匹配 ' + (m.matched || 0) + '/' + (m.total || 0) + '）' + delNote;
             status(text, 'green');
             toast(text);
           }

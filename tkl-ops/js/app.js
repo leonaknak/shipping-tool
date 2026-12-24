@@ -1166,6 +1166,26 @@
     sel.value = String(state.storeNo);
   }
 
+  // 上传/恢复数据后，把「店铺在售」下拉与上传卡片的归属店铺下拉（在售 N）同步成最新
+  function syncStoreSelects() {
+    if (!state.stores || !state.stores.length) return;
+    const sel = $('#storeSelect');
+    if (sel && sel.options.length) {
+      const cur = sel.value || String(state.storeNo || '');
+      sel.innerHTML = state.stores.map((s) => `<option value="${s.store_no}">${s.store} · 在售 ${s.buyable}</option>`).join('');
+      const pick = cur && state.stores.some((s) => String(s.store_no) === cur) ? cur : String(state.storeNo || '');
+      if (pick) sel.value = pick;
+    }
+    ['sales', 'offers', 'returns'].forEach((k) => {
+      const el = $('#pick-' + k);
+      if (!el) return;
+      const cur = el.value || 'auto';
+      el.innerHTML = '<option value="auto">自动识别店铺</option>' +
+        state.stores.map((s) => `<option value="${s.store_no}">${s.store}（在售 ${s.buyable}）</option>`).join('');
+      el.value = cur && el.querySelector(`option[value="${cur}"]`) ? cur : 'auto';
+    });
+  }
+
   function setScope(scope) {
     state.scope = scope;
     state.page = 1;
@@ -1681,6 +1701,7 @@
     state.meta = j.meta || null;
     state.stores = j.stores || [];
     state.serverDate = j.server_date || '';
+    syncStoreSelects();
     renderSide();
     renderCargoFilter();
     if (state.view === 'products' && !silentRender) renderProducts();

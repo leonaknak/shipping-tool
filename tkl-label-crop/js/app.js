@@ -109,6 +109,8 @@
         $('dirStatus').style.color = 'var(--amber)';
         show('btnGrant', true);
         primary('btnGrant', true);
+        $('btnGrant').className = 'btn btn-primary lc-pulse';
+        $('btnGrant').textContent = '启用保存（点一下 · 补写刚才的结果）';
       }
       $('btnPickDir').textContent = '更换文件夹';
       primary('btnPickDir', false);

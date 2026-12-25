@@ -30,8 +30,8 @@ code{font-family:Consolas,"Courier New",monospace;background:#f1f2f8;padding:1px
 .nav-item.active .nav-code{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
 .nav-dot{width:7px;height:7px;border-radius:50%;background:#e0a21a;margin-left:auto}
 
-/* 左下角：汇率中间价 + 天气 */
-.side-foot{margin-top:auto;background:linear-gradient(160deg,#fafaff,#f3f5ff);border:1px solid #e4e7f6;border-radius:11px;padding:13px 13px;font-size:13.5px}
+/* 左下角：汇率中间价 */
+.side-foot{margin-top:auto;background:linear-gradient(155deg,#fafaff,#f1f4ff);border:1px solid #e4e7f6;border-radius:12px;padding:14px 14px 11px;font-size:13.5px}
 .sf-rate{cursor:default}
 .sf-rate-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:600}
 .sf-rate-head span:last-child{font-size:11.5px;color:#8d93ab;font-weight:600;background:#ebeefb;border-radius:5px;padding:1px 6px}
@@ -476,45 +476,22 @@ html, body { height: 100%; }
 .nav-item.active .nav-code { background: linear-gradient(135deg, var(--brand), var(--brand2)); }
 .nav-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---- 左下角：工作状态 / 时间 / 节假日 / 气温 / 汇率 / 账号 ---- */
+/* ---- 左下角：汇率 / 账号 ---- */
 .side-foot {
-  margin-top: auto; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px;
-  padding: 9px 9px 8px; border-radius: 11px; border: 1px solid #e4e7f6;
-  background: linear-gradient(160deg, #fafaff, #f3f5ff); font-size: 12px;
+  margin-top: auto; flex-shrink: 0; display: flex; flex-direction: column; gap: 0;
+  padding: 14px 14px 11px; border-radius: 12px; border: 1px solid #e4e7f6;
+  background: linear-gradient(155deg, #fafaff, #f1f4ff); font-size: 12px;
 }
-.sf-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.sf-k { font-size: 10.5px; font-weight: 700; color: #8d93ab; flex-shrink: 0; white-space: nowrap; letter-spacing: .2px; }
-.sf-state-row .hud-state { padding: 2px 9px; font-size: 11.5px; gap: 4px; }
-.sf-state-row .hud-state .hs-ico { font-size: 12px; }
-.sf-time { display: flex; align-items: baseline; gap: 2px; flex-wrap: wrap; min-width: 0; }
-.sf-time .hud-time { font-size: 21px; line-height: 1.1; }
-.sf-time .hud-sec { font-size: 12px; }
-.sf-time .hud-tz { font-size: 9px; margin-left: 2px; letter-spacing: .4px; }
-.sf-time .hud-date { font-size: 10.5px; color: var(--muted); width: 100%; margin-top: 1px; white-space: nowrap; }
-.sf-holiday-row { align-items: flex-start; }
-.sf-holiday-row .sf-k { padding-top: 3px; }
-.sf-holiday-row .hud-warn { order: 0; flex: 1; min-width: 0; }
-.sf-holiday-row .hwarn-wrap { gap: 4px; justify-content: flex-start; flex-wrap: wrap; }
-.sf-holiday-row .hwarn-chip { padding: 2px 7px; border-radius: 6px; gap: 0; line-height: 1.3; box-shadow: none; }
-.sf-holiday-row .hwarn-chip .hw-d { font-size: 9.5px; }
-.sf-holiday-row .hwarn-chip .hw-n { font-size: 10.5px; }
-.hwarn-none { font-size: 10.5px; color: var(--muted); padding: 2px 0; white-space: nowrap; }
-.sf-weather-row .hud-weather { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.sf-weather-row .sw-item { gap: 5px; font-size: 11.5px; line-height: 1.35; }
-.sf-weather-row .sw-ico { font-size: 13px; }
-.sf-weather-row .sw-city { font-size: 11.5px; width: 38px; }
-.sf-weather-row .sw-temp { font-size: 12.5px; }
-.sf-weather-row .sw-hum { font-size: 10.5px; }
-.sf-weather-row .sw-empty { font-size: 10.5px; text-align: left; padding: 0; }
-.sf-rate { margin-top: 2px; padding-top: 7px; border-top: 1px dashed #e1e5f4; }
+.sf-k { font-size: 11px; font-weight: 700; color: #7e86a3; flex-shrink: 0; white-space: nowrap; letter-spacing: .3px; }
+.sf-rate { margin: 0; padding: 0; border: 0; }
 .sf-rate-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.sf-rate-head #sideRateDate { font-size: 10px; color: #8d93ab; font-weight: 600; background: #ebeefb; border-radius: 5px; padding: 0 5px; }
-.sf-rate-val { display: flex; align-items: baseline; gap: 5px; margin-top: 1px; }
-.sf-rate-val b { font-size: 21px; font-weight: 800; color: #3457d5; letter-spacing: .2px; font-variant-numeric: tabular-nums; line-height: 1.15; font-family: "Bahnschrift", "Segoe UI", "Microsoft YaHei UI", sans-serif; }
-.sf-rate-val span { font-size: 10px; color: var(--muted); font-weight: 600; }
-.sf-rate-sub { font-size: 10px; color: var(--muted); margin-top: 1px; }
+.sf-rate-head #sideRateDate { font-size: 10px; color: #6f78a0; font-weight: 700; background: #e7ebfb; border-radius: 6px; padding: 2px 7px; }
+.sf-rate-val { display: flex; align-items: baseline; gap: 6px; margin-top: 7px; }
+.sf-rate-val b { font-size: 27px; font-weight: 800; color: #3457d5; letter-spacing: .3px; font-variant-numeric: tabular-nums; line-height: 1.1; font-family: "Bahnschrift", "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+.sf-rate-val span { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+.sf-rate-sub { font-size: 10.5px; color: #9aa0b5; margin-top: 4px; }
 .sf-rate.stale .sf-rate-val b { color: var(--red); }
-.sf-account { display: flex; align-items: center; gap: 6px; margin-top: 3px; padding-top: 8px; border-top: 1px solid #e4e7f6; }
+.sf-account { display: flex; align-items: center; gap: 7px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #e4e7f6; }
 .sf-acc-btn {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px;
   padding: 5px 8px; border-radius: 8px; border: 1px solid #e5e7f0; background: #fff;

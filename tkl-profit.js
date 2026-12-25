@@ -1,11 +1,11 @@
-/* TKL 利润快算 · 纯前端版（GitHub Pages）
+/* Takealot利润快算 V1 · 纯前端版（GitHub Pages）
  * 数据来自 tkl-profit-data.js，算法与本地 Flask 版 profit_engine.py / cargo_match.py 保持一致。
  * 保存记录使用浏览器 localStorage，不上传任何数据。
  */
 const D = window.PF_DATA || {};
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const fmtNum = (v) => Number(v || 0).toLocaleString('en-US');
+const fmtNum = (v, d = 2) => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: d });
 const round = (v, n = 2) => { const p = Math.pow(10, n); return Math.round((Number(v) + Number.EPSILON) * p) / p; };
 const fmtPrice = (v) => { try { return String(round(Number(v), 2)); } catch (e) { return String(v); } };
 
@@ -412,7 +412,7 @@ function calcSeaFreight(group, L, W, H) {
   const rule = (D.sea || []).find(x => x[0] === group);
   if (!rule) return { error: '未找到海运规则' };
   const cbm = L * W * H / 1e6;
-  return { mode: 'sea', cbm: round(cbm, 4), rate_per_cbm: rule[2], freight_cny: round(cbm * rule[2], 2), detail: (rule[1] || group) + ' ' + Math.round(rule[2]) + '元/CBM' };
+  return { mode: 'sea', cbm: round(cbm, 4), cbm_exact: cbm, rate_per_cbm: rule[2], freight_cny: round(cbm * rule[2], 2), detail: (rule[1] || group) + ' ' + Math.round(rule[2]) + '元/CBM' };
 }
 function calcAirFreight(cargoType, city, L, W, H, kg) {
   const r = (D.air || []).find(x => x[0] === cargoType && x[1] === city);
@@ -427,7 +427,7 @@ function calcAirFreight(cargoType, city, L, W, H, kg) {
   else if (chargeable < 1001) fee = chargeable * r[7];
   else fee = chargeable * r[8];
   fee = Math.max(fee, r[9]);
-  return { mode: 'air', chargeable_kg: round(chargeable, 2), volumetric_kg: round(volumetric, 2), cbm: round(L * W * H / 1e6, 4), freight_cny: round(fee, 2), detail: '计费重 ' + chargeable.toFixed(2) + 'kg（实重' + Number(kg || 0).toFixed(2) + '/体积重' + volumetric.toFixed(2) + '）' };
+  return { mode: 'air', chargeable_kg: round(chargeable, 2), chargeable_exact: chargeable, volumetric_kg: round(volumetric, 2), cbm: round(L * W * H / 1e6, 4), freight_cny: round(fee, 2), detail: '计费重 ' + chargeable.toFixed(2) + 'kg（实重' + Number(kg || 0).toFixed(2) + '/体积重' + volumetric.toFixed(2) + '）' };
 }
 function _fbtGroup(name) {
   const text = String(name || '').toLowerCase();
@@ -472,7 +472,7 @@ function calculate(params) {
   const rawUnit = params.freight_unit_price;
   const unitPrice = (rawUnit === undefined || rawUnit === null || rawUnit === '') ? null : Number(rawUnit);
   if (unitPrice && unitPrice > 0 && !isNaN(unitPrice)) {
-    freightCny = cargo.mode === 'sea' ? fr.cbm * unitPrice : fr.chargeable_kg * unitPrice;
+    freightCny = cargo.mode === 'sea' ? (fr.cbm_exact != null ? fr.cbm_exact : fr.cbm) * unitPrice : (fr.chargeable_exact != null ? fr.chargeable_exact : fr.chargeable_kg) * unitPrice;
     fr.detail = '手动单价 ' + unitPrice + ' ' + (cargo.mode === 'sea' ? '元/CBM' : '元/kg');
     unitSource = '手动单价';
   }
@@ -485,7 +485,7 @@ function calculate(params) {
   const reg = checkRegulated(String(params.category_en || ''), String(params.category_zh || '') + ' ' + String(params.product_name || ''));
   return {
     regulated: reg[0], reg_auth: reg[1], price_zar: round(price, 2), cost_cny: round(costCny, 2),
-    cost_zar: round(costZar, 2), rate: round(rate, 3), cbm: fr.cbm, chargeable_kg: fr.chargeable_kg,
+    cost_zar: round(costZar, 2), rate: round(rate, 4), cbm: fr.cbm, chargeable_kg: fr.chargeable_kg,
     freight_cny: round(freightCny, 2), freight_zar: round(freightZar, 2), freight_detail: fr.detail,
     freight_unit_price: unitPrice && unitPrice > 0 ? round(unitPrice, 2) : null, freight_unit_source: unitSource,
     freight_unit_label: cargo.mode === 'sea' ? '元/CBM' : '元/kg',
@@ -505,24 +505,41 @@ const PF = {
   cats: [], selected: -1, manual: false, manualName: '', manualFee: 15,
   timer: null, matchTimer: null, cargo: [], cargoTouched: false,
   rate: Number(D.rate || 2.45), rateDate: D.rateDate || '', rateSource: '内置汇率',
-  result: null, last: null
+  result: null, last: null, lastCat: null
 };
 const pfV = (id) => Number($(id)?.value || 0);
 
+const RATE_KEY = 'tklProfitRate';
+function applyRate(v, date, source, offline) {
+  PF.rate = v; PF.rateDate = date || ''; PF.rateSource = source;
+  $('pfRateHint').textContent = (offline ? '汇率 ' : '中间价 ') + '1¥ = ' + v + 'R' + (PF.rateDate ? ' · ' + PF.rateDate : '') + (offline ? '（离线）' : '');
+  if (PF.result) pfCalc();
+}
 async function refreshRate() {
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(RATE_KEY) || 'null'); } catch (e) { cached = null; }
+  const now = Date.now(), nine = new Date(); nine.setHours(9, 0, 0, 0);
+  const cutoff = nine.getTime();
+  if (cached && cached.updatedAt >= cutoff) {
+    applyRate(cached.rate, cached.date, '今日 9 点已更新', false);
+    return;
+  }
+  if (now < cutoff && cached) {
+    applyRate(cached.rate, cached.date, '每日 9 点更新，沿用上次中间价', false);
+    return;
+  }
   try {
     const res = await fetch('https://api.frankfurter.dev/v1/latest?base=CNY&symbols=ZAR', { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const j = await res.json(), v = Number(j.rates && j.rates.ZAR);
     if (v > 1 && v < 10) {
-      PF.rate = v; PF.rateDate = j.date || ''; PF.rateSource = 'ECB 银行中间价';
-      $('pfRateHint').textContent = '中间价 1¥ = ' + v + 'R' + (PF.rateDate ? ' · ' + PF.rateDate : '');
-      if (PF.result) pfCalc();
+      const rec = { rate: v, date: j.date || '', updatedAt: Date.now() };
+      try { localStorage.setItem(RATE_KEY, JSON.stringify(rec)); } catch (e) {}
+      applyRate(v, rec.date, 'ECB 银行中间价', false);
     } else throw new Error('汇率异常');
   } catch (e) {
-    PF.rateSource = '离线缓存汇率';
-    $('pfRateHint').textContent = '汇率 1¥ = ' + PF.rate + 'R' + (PF.rateDate ? ' · ' + PF.rateDate : '') + '（离线）';
-    if (PF.result) pfCalc();
+    if (cached) applyRate(cached.rate, cached.date, '离线缓存汇率', true);
+    else applyRate(Number(D.rate || 2.45), D.rateDate || '', '内置汇率（离线）', true);
   }
 }
 
@@ -623,23 +640,40 @@ function pfUseManual() {
   toast('已用手动类目：' + name + '（' + fee + '%）');
   pfCalc();
 }
+function pfCatPaths(c) {
+  if (!c) return { path: '', path_zh: '' };
+  const p = c.path || {};
+  return {
+    path: p.path || (p.levels && p.levels.length ? p.levels.join(' > ') : (c.en || '')),
+    path_zh: p.path_zh || (p.levels_zh && p.levels_zh.length ? p.levels_zh.join(' > ') : (c.zh || ''))
+  };
+}
 function pfCurrentCat() {
-  if (PF.manual) return { en: PF.manualName, zh: '', fee: PF.manualFee, regulated: false, reg_auth: [] };
+  if (PF.manual) return { en: PF.manualName, zh: '', fee: PF.manualFee, regulated: false, reg_auth: [], path: PF.manualName, path_zh: '' };
   const c = PF.cats[PF.selected];
-  if (c) return { en: c.en, zh: c.zh || '', fee: c.fee != null ? c.fee : 15, regulated: !!c.regulated, reg_auth: c.reg_auth || [] };
-  return { en: '', zh: '', fee: 15, regulated: false, reg_auth: [] };
+  if (c) {
+    const pp = pfCatPaths(c);
+    return { en: c.en, zh: c.zh || '', fee: c.fee != null ? c.fee : 15, regulated: !!c.regulated, reg_auth: c.reg_auth || [], path: pp.path, path_zh: pp.path_zh };
+  }
+  return { en: '', zh: '', fee: 15, regulated: false, reg_auth: [], path: '', path_zh: '' };
+}
+function pfCopyCatPath() {
+  const cat = PF.lastCat;
+  const txt = (cat && (cat.path || cat.en)) || '';
+  if (!txt) { toast('当前未选择类目', true); return; }
+  copyText(txt, '类目路径已复制');
 }
 function renderZeroResult() {
   const pass = $('pfPass');
   if (pass) { pass.className = 'pf-pass'; pass.innerHTML = '<span class="pf-pass-dot"></span><span class="pf-pass-label">填入预估售价后开始计算</span>'; }
   const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
   set('pfPriceVal', 'R 0.00'); set('pfPriceSub', '≈ ¥ 0.00');
-  set('pfProfitCny', '¥ 0'); set('pfProfitZar', '≈ R 0'); set('pfRate', '0.0%');
+  set('pfProfitCny', '¥ 0'); set('pfProfitZar', '≈ R 0'); set('pfRate', '0.00%');
   ['pfProfitCny', 'pfProfitZar', 'pfRate'].forEach(id => { const el = $(id); if (el) el.style.color = ''; });
-  set('pfCbm', '0 m³'); set('pfUnitFreight', '¥ 0'); set('pfUnitFreightSub', '≈ R 0'); set('pfCommRate', '0.0%');
+  set('pfCbm', '0 m³'); set('pfUnitFreight', '¥ 0'); set('pfUnitFreightSub', '≈ R 0'); set('pfCommRate', '0.00%');
   const warn = $('pfWarn'); if (warn) { warn.hidden = true; warn.innerHTML = ''; }
   const bd = $('pfBreakdown'); if (bd) bd.innerHTML = '<div class="hint" style="padding:14px 0">填入预估售价后开始计算毛利</div>';
-  PF.result = null;
+  PF.result = null; PF.lastCat = null;
 }
 function pfCalc() {
   if (!$('pfPrice')) return;
@@ -649,9 +683,10 @@ function pfCalc() {
   const payload = {
     product_name: $('pfName').value.trim(),
     price_zar: pfV('pfPrice'), cost_cny: pfV('pfCost'),
-    cargo_type: $('pfCargo').value, city: $('pfCity').value,
+    cargo_type: $('pfCargo').value, city: 'jnb',
     length: pfV('pfL'), width: pfV('pfW'), height: pfV('pfH'), weight: pfV('pfKg'),
     commission: cat.fee, category_en: cat.en, category_zh: cat.zh,
+    category_path: cat.path, category_path_zh: cat.path_zh,
     freight_unit_price: $('pfUnitPrice')?.value || '',
     ad_rate: $('pfAd')?.value || '', loss_rate: $('pfLoss')?.value || '',
     warehouse_fee_zar: $('pfWarehouse')?.value || ''
@@ -662,21 +697,22 @@ function pfCalc() {
   renderPfResult(r, cat);
 }
 function renderPfResult(r, cat) {
+  PF.lastCat = cat;
   const pass = $('pfPass');
   pass.className = 'pf-pass ' + r.pass.level;
   pass.innerHTML = `<span class="pf-pass-dot"></span><span class="pf-pass-label">${esc(r.pass.label)}</span>`;
   $('pfPriceVal').textContent = 'R ' + fmtNum(r.price_zar);
-  $('pfPriceSub').textContent = '≈ ¥ ' + fmtNum(r.price_zar / r.rate);
+  $('pfPriceSub').textContent = '≈ ¥ ' + fmtNum(r.price_zar / r.rate, 3);
   $('pfProfitCny').textContent = '¥ ' + fmtNum(r.profit_cny);
   $('pfProfitZar').textContent = '≈ R ' + fmtNum(r.profit_zar);
   $('pfProfitCny').style.color = r.pass.color;
   $('pfProfitZar').style.color = r.pass.color;
-  $('pfRate').textContent = r.profit_rate.toFixed(1) + '%';
+  $('pfRate').textContent = r.profit_rate.toFixed(2) + '%';
   $('pfRate').style.color = r.pass.color;
   $('pfCbm').textContent = r.cbm + ' m³';
   $('pfUnitFreight').textContent = '¥ ' + fmtNum(r.freight_cny);
   $('pfUnitFreightSub').textContent = '≈ R ' + fmtNum(r.freight_zar);
-  $('pfCommRate').textContent = r.commission_rate.toFixed(1) + '%';
+  $('pfCommRate').textContent = r.commission_rate.toFixed(2) + '%';
   const warn = $('pfWarn'), reg = r.regulated || cat.regulated;
   if (reg) {
     const auth = ((r.reg_auth && r.reg_auth.length) ? r.reg_auth : (cat.reg_auth || [])).join('、');
@@ -687,7 +723,7 @@ function renderPfResult(r, cat) {
   const fbt = r.fbt || {}, rate = r.rate || 1, price = r.price_zar || 0;
   const R = z => 'R ' + fmtNum(z), Y = z => '¥ ' + fmtNum(z / rate), pct = z => (price ? (z / price * 100) : 0).toFixed(2) + '%';
   const rows = [
-    { k: '预估售价', r: R(r.price_zar), y: Y(r.price_zar), rate: '100%', total: true },
+    { k: '预估售价', r: R(r.price_zar), y: '¥ ' + fmtNum(r.price_zar / rate, 3), rate: '100.00%', total: true },
     { k: '采购成本', r: R(r.cost_zar), y: Y(r.cost_zar), rate: pct(r.cost_zar) },
     { k: '头程运费' + (r.freight_unit_source === '手动单价' ? ' <span class="pf-tag-manual">手动</span>' : ''), r: R(r.freight_zar), y: Y(r.freight_zar), rate: pct(r.freight_zar), note: esc(r.freight_detail || '') },
     { k: '类目佣金', r: R(r.commission_zar), y: Y(r.commission_zar), rate: r.commission_rate.toFixed(2) + '%' },
@@ -708,8 +744,9 @@ function renderPfResult(r, cat) {
       ${row.note ? `<span class="pf-tbl-note">${row.note}</span>` : ''}
     </div>`;
   });
+  const pathTxt = cat.path || catLabel;
   html += `<div class="pf-tbl-extra"><div><span>CBM / 计费重</span><b>${r.cbm} m³${r.chargeable_kg != null ? ' · ' + r.chargeable_kg + 'kg' : ''}</b></div>
-    <div><span>类目</span><b>${esc(catLabel)}</b></div></div>`;
+    <div><span>类目</span><div class="pf-cat-path-wrap"><div class="pf-cat-path-line"><b class="pf-cat-path" title="${esc(pathTxt)}">${esc(pathTxt)}</b><button type="button" class="pf-copy-btn" onclick="pfCopyCatPath()">复制</button></div>${cat.path_zh ? `<small class="pf-cat-path-zh">${esc(cat.path_zh)}</small>` : ''}</div></div></div>`;
   html += `<div class="hint-box" style="margin-top:10px">${esc(r.note || '')}</div>`;
   $('pfBreakdown').innerHTML = html;
 }
@@ -723,6 +760,46 @@ function setHistory(items) {
   try { localStorage.setItem(HISTORY_KEY, JSON.stringify(items)); return true; }
   catch (e) { toast('本地存储写入失败', true); return false; }
 }
+const PF_EXPORT_COLS = [
+  ['save_name', '名称'], ['product_name', '产品'], ['category_path', '类目路径'], ['category_path_zh', '类目中文路径'],
+  ['category_en', '末级类目EN'], ['category_zh', '末级类目中文'], ['commission', '佣金率(%)'],
+  ['cargo_type', '货物类型'], ['cargo_name', '货物类型名称'], ['freight_unit_price', '运输单价'],
+  ['freight_unit_source', '运价来源'], ['freight_unit_label', '运价单位'], ['freight_detail', '运费计费说明'],
+  ['length', '长(cm)'], ['width', '宽(cm)'], ['height', '高(cm)'], ['weight', '重(kg)'],
+  ['cbm', 'CBM'], ['chargeable_kg', '计费重(kg)'], ['rate', '汇率'],
+  ['price_zar', '售价(R)'], ['cost_cny', '采购价(¥)'], ['cost_zar', '采购成本(R)'],
+  ['freight_cny', '头程运费(¥)'], ['freight_zar', '头程运费(R)'],
+  ['commission_zar', '类目佣金(R)'], ['ad_rate', '广告费率(%)'], ['ad_zar', '广告费(R)'],
+  ['loss_rate', '损耗率(%)'], ['loss_zar', '损耗(R)'], ['warehouse_zar', '送仓费(R)'],
+  ['fbt_zar', 'FBT配送费(R)'], ['fbt_label', 'FBT体积档'], ['fbt_base_zar', 'FBT基础费(R)'],
+  ['fbt_vat_zar', 'FBT VAT(R)'], ['fbt_group_label', 'FBT重量档'],
+  ['total_cost_zar', '总成本(R)'], ['profit_zar', '毛利(R)'], ['profit_cny', '毛利(¥)'],
+  ['profit_rate', '毛利率(%)'], ['pass_level', '通过性'], ['regulated', '受监管'], ['reg_auth', '监管机构'],
+  ['created_at', '保存时间']
+];
+function pfHistVal(o, k) {
+  let v = o[k];
+  if (v == null && k === 'length') v = o.length_cm;
+  if (v == null && k === 'width') v = o.width_cm;
+  if (v == null && k === 'height') v = o.height_cm;
+  if (v == null && k === 'weight') v = o.weight_kg;
+  if (v == null && k === 'commission') v = o.commission_rate;
+  return v == null ? '' : v;
+}
+function pfHistDetail(o) {
+  return PF_EXPORT_COLS.map(([k, label]) => label + '：' + pfHistVal(o, k)).join('\n');
+}
+function pfExportCsv(items) {
+  if (!items || !items.length) { toast('暂无可导出的记录', true); return; }
+  const cell = v => { const s = String(v == null ? '' : v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = [PF_EXPORT_COLS.map(x => cell(x[1])).join(',')];
+  items.forEach(o => lines.push(PF_EXPORT_COLS.map(([k]) => cell(pfHistVal(o, k))).join(',')));
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'Takealot利润快算-保存记录-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  toast('已导出 ' + items.length + ' 条记录');
+}
 function pfSave() {
   if (!PF.last || !PF.result) { toast('请先填写并计算', true); return; }
   const product = $('pfName').value.trim();
@@ -732,35 +809,54 @@ function pfSave() {
   const base = tag + '_' + product.slice(0, 40);
   let saveName = base, i = 2;
   while (items.some(x => x.save_name === saveName)) saveName = base + '-' + i++;
-  const now = new Date();
-  items.unshift({
+  const now = new Date(), p = PF.last, r = PF.result, c = PF.lastCat || {}, fbt = r.fbt || {};
+  items.unshift(Object.assign({}, p, {
     id: Date.now() + Math.floor(Math.random() * 1000), save_name: saveName,
-    product_name: product, category_en: PF.last.category_en || '', category_zh: PF.last.category_zh || '',
-    price_zar: PF.result.price_zar, profit_zar: PF.result.profit_zar, profit_rate: PF.result.profit_rate,
-    pass_level: PF.result.pass.level,
+    product_name: product,
+    category_en: p.category_en || '', category_zh: p.category_zh || '',
+    category_path: c.path || p.category_en || '', category_path_zh: c.path_zh || '',
+    commission: p.commission, commission_rate: r.commission_rate,
+    cargo_type: p.cargo_type, cargo_name: r.cargo_name || '', city: p.city || '', rate: r.rate,
+    freight_unit_price: r.freight_unit_price, freight_unit_source: r.freight_unit_source || '',
+    freight_unit_label: r.freight_unit_label || '', freight_detail: r.freight_detail || '',
+    length: p.length, width: p.width, height: p.height, weight: p.weight,
+    cbm: r.cbm, chargeable_kg: r.chargeable_kg,
+    price_zar: r.price_zar, cost_cny: r.cost_cny, cost_zar: r.cost_zar,
+    freight_cny: r.freight_cny, freight_zar: r.freight_zar,
+    commission_zar: r.commission_zar,
+    ad_rate: r.ad_rate, ad_zar: r.ad_zar, loss_rate: r.loss_rate, loss_zar: r.loss_zar,
+    warehouse_zar: r.warehouse_zar,
+    fbt_zar: r.fbt_zar, fbt_label: fbt.label || '', fbt_base_zar: fbt.base_zar || 0,
+    fbt_vat_zar: fbt.vat_zar || 0, fbt_group_label: fbt.group_label || '',
+    total_cost_zar: r.total_cost_zar, profit_zar: r.profit_zar, profit_cny: r.profit_cny,
+    profit_rate: r.profit_rate, pass_level: r.pass.level,
+    regulated: r.regulated ? 1 : 0, reg_auth: (r.reg_auth || c.reg_auth || []).join('、'),
     created_at: now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') + ' ' + now.toTimeString().slice(0, 8)
-  });
+  }));
   if (setHistory(items)) { toast('已保存：' + saveName); loadPfHistory(); }
 }
+let PF_HISTORY_ITEMS = [];
 function loadPfHistory() {
-  const items = getHistory();
+  const items = getHistory(); PF_HISTORY_ITEMS = items;
   $('pfHistCount').textContent = '共 ' + items.length + ' 条 · 仅存于本机浏览器';
+  const eb = $('pfHistExport');
+  if (eb && !eb.dataset.bound) { eb.dataset.bound = '1'; eb.addEventListener('click', () => pfExportCsv(PF_HISTORY_ITEMS)); }
   const tb = $('pfHistoryTable').querySelector('tbody');
   if (!items.length) { tb.innerHTML = '<tr><td colspan="9" class="muted" style="text-align:center;padding:24px">暂无保存记录</td></tr>'; return; }
   const lv = { green: 'badge-green', blue: 'badge-blue', yellow: 'badge-amber', red: 'badge-red' };
   const lvt = { green: '优', blue: '良', yellow: '中', red: '差' };
-  tb.innerHTML = items.map(o => {
-    const cat = o.category_zh || o.category_en || '-';
+  tb.innerHTML = items.map((o, i) => {
+    const cat = o.category_path || o.category_en || o.category_zh || '-';
     return '<tr>'
       + `<td class="sku">${esc(o.save_name)}</td>`
       + '<td>' + esc(o.product_name) + '</td>'
-      + `<td title="${esc(o.category_en || '')}">${esc(cat)}</td>`
+      + `<td class="pf-hist-cat" title="${esc(cat)}">${esc(cat)}</td>`
       + '<td>' + fmtNum(o.price_zar) + '</td>'
       + '<td>' + fmtNum(o.profit_zar) + '</td>'
       + '<td>' + Number(o.profit_rate || 0).toFixed(1) + '%</td>'
       + `<td><span class="badge ${lv[o.pass_level] || 'badge-gray'}">${lvt[o.pass_level] || '-'}</span></td>`
       + '<td class="nowrap">' + esc(o.created_at) + '</td>'
-      + `<td class="nowrap"><button class="btn btn-danger btn-sm" onclick="armedDelete(this,()=>pfDelete(${o.id}))">删</button></td>`
+      + `<td class="nowrap"><button class="btn btn-outline btn-sm" onclick="copyText(pfHistDetail(PF_HISTORY_ITEMS[${i}]),'明细已复制')">复制</button> <button class="btn btn-danger btn-sm" onclick="armedDelete(this,()=>pfDelete(${o.id}))">删</button></td>`
       + '</tr>';
   }).join('');
 }

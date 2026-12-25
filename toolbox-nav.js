@@ -1,4 +1,4 @@
-/* 跨境工具箱 · 统一顶部导航（快速切换所有工具）
+/* 跨境工作台 · 统一顶部导航（快速切换所有工具）
  * 用法：在任一工具页面 </body> 前加 <script src="./toolbox-nav.js"></script>（子目录用 ../toolbox-nav.js）
  */
 (function () {
@@ -26,7 +26,7 @@
     { id: 'clock', label: '世界时间', icon: '🌍', href: 'world-clock.html', pat: /world-clock\.html$/ },
     { id: 'link', label: '转换链接', icon: '🔗', href: 'link-converter.html', pat: /link-converter\.html$/ },
   ];
-  var HOME_HREF = 'tools.html';
+  var HOME_HREF = 'tkl-ops/index.html';
   var SETTINGS_HREF = 'toolbox-settings.html';
 
   function esc(v) {
@@ -61,12 +61,12 @@
       return '<a class="tbn-link' + active + '" href="' + BASE + t.href + '" title="' + t.label + '">' +
         '<span class="tbn-ico">' + t.icon + '</span><span>' + t.label + '</span></a>';
     }).join('');
-    var onHome = /tools\.html$/.test(path) || /\/shipping-tool\/?$/.test(path);
+    var onHome = /\/tkl-ops(\/|$)/.test(path) || /tools\.html$/.test(path) || /\/shipping-tool\/?$/.test(path);
     var bar = document.createElement('div');
     bar.id = 'tbnBar';
     bar.setAttribute('role', 'navigation');
     bar.innerHTML =
-      '<a class="tbn-brand' + (onHome ? ' active' : '') + '" href="' + BASE + HOME_HREF + '" title="返回工具箱首页">🧰 <span>跨境工具箱</span></a>' +
+      '<a class="tbn-brand' + (onHome ? ' active' : '') + '" href="' + BASE + HOME_HREF + '" title="返回跨境工作台">🧮 <span>跨境工作台</span></a>' +
       '<span class="tbn-sep"></span>' +
       '<div class="tbn-links">' + links + '</div>' +
       '<div class="tbn-right" id="tbnRight">' + rightHtml() + '</div>';

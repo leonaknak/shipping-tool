@@ -3,10 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TKL利润快算 | 跨境工具箱</title>
+<title>Takealot利润快算 V1 | 跨境工具箱</title>
 <link rel="stylesheet" href="./tkl-profit.css">
-<link rel="stylesheet" href="./toolbox-ui.css">
-<script src="./toolbox-auth.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -15,7 +13,7 @@
     <div class="brand-line">
       <div class="brand-mark">T</div>
       <div>
-        <div class="brand-name">TKL利润快算</div>
+        <div class="brand-name">Takealot利润快算 <span class="ver-badge">V1</span></div>
         <div class="brand-sub">Takealot 利润测算 · 类目 / 头程 / FBT / 监管一站式快算</div>
       </div>
     </div>
@@ -38,12 +36,6 @@
               <div><label class="pf-label">采购成本（¥ 人民币）*</label><input class="input pf-input pf-big" id="pfCost" type="number" step="0.01" value="0" oninput="pfCalc()"></div>
             </div>
 
-            <div class="pf-row pf-row-3">
-              <div><label class="pf-label">广告比例（含VAT）%</label><input class="input pf-input" id="pfAd" type="number" step="0.01" value="5.75" oninput="pfCalc()"></div>
-              <div><label class="pf-label">损耗率 %</label><input class="input pf-input" id="pfLoss" type="number" step="0.01" value="2" oninput="pfCalc()"></div>
-              <div><label class="pf-label">送仓费（R）</label><input class="input pf-input" id="pfWarehouse" type="number" step="0.01" value="28" oninput="pfCalc()"></div>
-            </div>
-
             <div class="pf-sub-title">包装尺寸与重量 <span class="hint">（用于计算 CBM 与运费）</span></div>
             <div class="pf-row pf-row-4">
               <div><label class="pf-label">长（cm）</label><input class="input pf-input" id="pfL" type="number" step="0.1" value="0" oninput="pfCalc()"></div>
@@ -59,10 +51,12 @@
 
             <div class="pf-row">
               <div><label class="pf-label">货物类型（按产品名自动匹配）*</label><select class="input pf-input" id="pfCargo" onchange="pfCargoChange()"></select></div>
-              <div><label class="pf-label">目的城市（空运时使用）</label><select class="input pf-input" id="pfCity" onchange="pfCalc()"><option value="jnb">约翰内斯堡（约堡）</option><option value="other">开普敦/德班等</option></select></div>
-            </div>
-            <div class="pf-row pf-unit-row">
               <div><label class="pf-label">运费单价 <span class="pf-unit-tag" id="pfUnitTag">¥/CBM</span></label><input class="input pf-input" id="pfUnitPrice" type="number" step="0.01" placeholder="如 1800" oninput="pfCalc()"></div>
+            </div>
+            <div class="pf-row pf-row-3">
+              <div><label class="pf-label">广告比例（含VAT）%</label><input class="input pf-input" id="pfAd" type="number" step="0.01" value="5.75" oninput="pfCalc()"></div>
+              <div><label class="pf-label">损耗率 %</label><input class="input pf-input" id="pfLoss" type="number" step="0.01" value="2" oninput="pfCalc()"></div>
+              <div><label class="pf-label">送仓费（R）</label><input class="input pf-input" id="pfWarehouse" type="number" step="0.01" value="28" oninput="pfCalc()"></div>
             </div>
           </div>
         </div>
@@ -97,7 +91,7 @@
 
     <!-- 下方：历史 -->
     <div class="panel pf-panel-history">
-      <div class="panel-head pf-head pf-head-history"><h2>保存记录</h2><span class="hint" id="pfHistCount">共 0 条</span></div>
+      <div class="panel-head pf-head pf-head-history"><h2>保存记录</h2><div class="pf-hist-tools"><span class="hint" id="pfHistCount">共 0 条</span><button type="button" class="btn btn-outline btn-sm" id="pfHistExport">导出 CSV</button></div></div>
       <div class="table-scroll"><table class="table" id="pfHistoryTable">
         <thead><tr><th>名称</th><th>产品</th><th>类目</th><th>售价(R)</th><th>毛利(R)</th><th>毛利率</th><th>通过性</th><th>保存时间</th><th>操作</th></tr></thead>
         <tbody><tr><td colspan="9" class="muted" style="text-align:center;padding:24px">暂无保存记录</td></tr></tbody>
@@ -114,6 +108,5 @@
 <div class="toast" id="toast"></div>
 <script src="./tkl-profit-data.js"></script>
 <script src="./tkl-profit.js"></script>
-<script src="./toolbox-nav.js"></script>
 </body>
 </html>

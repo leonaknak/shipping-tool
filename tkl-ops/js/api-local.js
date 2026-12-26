@@ -960,7 +960,17 @@
     Object.keys(maps.purchase).forEach((k) => keys.add(k));
     Object.keys(maps.codes).forEach((k) => keys.add(k));
     Object.keys(DB.offers).forEach((k) => { const o = DB.offers[k]; if (o.erp_key) keys.add(o.erp_key); });
-    return Array.from(keys).sort().map((k) => computeBase(k, maps, rate, fees, crates));
+    const listedKeys = new Set();
+    Object.keys(DB.offers).forEach((k) => {
+      const o = DB.offers[k];
+      const g = offerGroup(o.status);
+      if (o.erp_key && (g === 'buyable' || g === 'notbuyable')) listedKeys.add(o.erp_key);
+    });
+    return Array.from(keys).sort().map((k) => {
+      const row = computeBase(k, maps, rate, fees, crates);
+      row.listed = listedKeys.has(k);
+      return row;
+    });
   }
 
   function buildStore(storeNo) {

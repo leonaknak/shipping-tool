@@ -196,6 +196,67 @@
     },
   ];
 
+  // ---------------- 全部产品顶部汇总（固定 5 项） ----------------
+  const ALL_METRICS = [
+    {
+      key: 'all_total', label: '总产品数',
+      build: (rows) => {
+        const listed = rows.filter((r) => r.listed).length;
+        return {
+          val: fmt(rows.length, 0) + '<small class="kpi-unit">款</small>',
+          sub: `已上架 ${fmt(listed, 0)} · 未上架 ${fmt(rows.length - listed, 0)}`,
+          tip: '全部产品档案数（产品信息表 / 采购运费明细表 / 店铺编码对照表 / 上架链接合并去重）',
+        };
+      },
+    },
+    {
+      key: 'all_unlisted', label: '未上架数',
+      build: (rows) => {
+        const n = rows.filter((r) => !r.listed).length;
+        return {
+          val: fmt(n, 0) + '<small class="kpi-unit">款</small>',
+          sub: 'Buyable + Not Buyable 之外',
+          cls: n > 0 ? 'amber' : '',
+          tip: '未出现在 offer_export 已上架状态（Buyable / Not Buyable）中的产品数',
+        };
+      },
+    },
+    {
+      key: 'all_cbm', label: '总CBM',
+      build: (rows) => ({
+        val: fmt(sumOf(rows, 'cbm'), 3) + '<small class="kpi-unit">m³</small>',
+        sub: '长 × 宽 × 高 ÷ 1,000,000',
+        tip: '全部填写了长宽高产品的体积合计（单位立方米）',
+      }),
+    },
+    {
+      key: 'all_low_margin', label: '毛利率＜10%数',
+      build: (rows) => {
+        const n = rows.filter((r) => isNum(r.margin) && r.margin < 0.1).length;
+        return {
+          val: fmt(n, 0) + '<small class="kpi-unit">款</small>',
+          sub: '按最低售价R测算',
+          cls: n > 0 ? 'red' : '',
+          card: n > 0 ? 'warn' : '',
+          tip: '可算毛利产品中，毛利率低于 10% 的产品数',
+        };
+      },
+    },
+    {
+      key: 'all_low_profit', label: '毛利额¥＜50元数',
+      build: (rows) => {
+        const n = rows.filter((r) => isNum(r.profit_cny) && r.profit_cny < 50).length;
+        return {
+          val: fmt(n, 0) + '<small class="kpi-unit">款</small>',
+          sub: '按最低售价R测算',
+          cls: n > 0 ? 'red' : '',
+          card: n > 0 ? 'warn' : '',
+          tip: '可算毛利产品中，单件毛利额低于 ¥50 的产品数',
+        };
+      },
+    },
+  ];
+
   const COL_PREF_KEY = 'ops_cols_v1';
   function normalizeColPrefs(raw) {
     const out = {};
@@ -1051,12 +1112,19 @@
 
   function renderKpis() {
     const el = $('#kpis');
-    if (state.scope !== 'store') {
-      el.hidden = true;
-      el.innerHTML = '';
+    el.hidden = false;
+    if (state.scope === 'all') {
+      const rows = state.rows;
+      el.innerHTML = ALL_METRICS.map((m) => {
+        const out = m.build(rows) || {};
+        return `<div class="kpi${out.card === 'warn' ? ' kpi-warn' : ''}"${out.tip ? ` data-tip="${esc(out.tip)}"` : ''}>
+          <div class="kpi-label">${esc(m.label)}</div>
+          <div class="kpi-val ${out.cls || ''}">${out.val}</div>
+          <div class="kpi-sub">${out.sub || '&nbsp;'}</div>
+        </div>`;
+      }).join('');
       return;
     }
-    el.hidden = false;
     if (!state.storeData) {
       el.innerHTML = '<div class="kpi kpi-loading">正在加载店铺统计…</div>';
       return;

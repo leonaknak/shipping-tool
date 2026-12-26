@@ -532,24 +532,24 @@ html, body { height: 100%; }
 .main { flex: 1; min-width: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; padding: 10px 14px 10px; }
 .view { flex: 1; min-height: 0; }
 #view-products:not([hidden]) { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-#view-products .toolbar { padding: 6px 8px; gap: 6px; margin-bottom: 8px; flex-shrink: 0; }
+#view-products .toolbar { padding: 8px 8px; gap: 6px; margin-bottom: 10px; flex-shrink: 0; }
 #view-products .seg { padding: 3px; border-radius: 9px; gap: 3px; }
 #view-products .seg-btn { padding: 5px 11px; font-size: 12.5px; border-radius: 7px; }
 #view-products .seg-cnt { font-size: 10.5px; padding: 0 6px; }
 #view-products .input { height: 31px; padding: 5px 9px; }
 #view-products .search-box { min-width: 170px; }
 #view-products .btn { padding: 6px 11px; font-size: 12px; }
-#view-products .kpis { gap: 7px; margin-bottom: 8px; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); flex-shrink: 0; }
-#view-products .kpi { padding: 7px 10px; }
-#view-products .kpi-label { font-size: 10.5px; }
-#view-products .kpi-val { font-size: 18px; margin-top: 1px; }
-#view-products .kpi-sub { font-size: 9.5px; margin-top: 1px; }
-#view-products .store-banner { padding: 6px 10px; margin-bottom: 8px; font-size: 11.5px; flex-shrink: 0; }
+#view-products .kpis { gap: 9px; margin-bottom: 10px; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); flex-shrink: 0; }
+#view-products .kpi { padding: 11px 13px; }
+#view-products .kpi-label { font-size: 11.5px; }
+#view-products .kpi-val { font-size: 21px; margin-top: 2px; }
+#view-products .kpi-sub { font-size: 10.5px; margin-top: 2px; }
+#view-products .store-banner { padding: 8px 10px; margin-bottom: 10px; font-size: 11.5px; flex-shrink: 0; }
 #view-products .table-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #view-products .table-scroll { flex: 1; min-height: 0; max-height: none; overflow: auto; }
-#view-products .grid-table th { padding: 6px 9px; }
-#view-products .grid-table td { padding: 5px 9px; }
-#view-products .pager { padding: 6px 10px; flex-shrink: 0; }
+#view-products .grid-table th { padding: 7.5px 9px; }
+#view-products .grid-table td { padding: 6.5px 9px; }
+#view-products .pager { padding: 7px 10px; flex-shrink: 0; }
 #view-upload:not([hidden]), #view-config:not([hidden]) { overflow-y: auto; padding-right: 2px; padding-bottom: 6px; }
 #view-upload .section-head { margin-bottom: 10px; }
 #view-upload .section-head h2 { font-size: 14.5px; }

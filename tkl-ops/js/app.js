@@ -286,6 +286,7 @@
     serverDate: '',
     meta: null,
     rows: [],
+    lowAlerts: [],
     stores: [],
     settings: null,
     uploads: null,
@@ -812,13 +813,12 @@
         render: (r) => {
           const list = r.store_prices || [];
           if (!list.length) return DASH;
-          const lowCnt = list.filter((sp) => isNum(r.min_price_r) && isNum(sp.selling_price) && sp.selling_price < r.min_price_r).length;
           const rows = list.map((sp) => {
             const low = isNum(r.min_price_r) && isNum(sp.selling_price) && sp.selling_price < r.min_price_r;
             const p = isNum(sp.selling_price) ? fmtAmt(sp.selling_price, 2) : '—';
             return `<div class="sp-row${low ? ' sp-low' : ''}"${low ? ` data-tip="${esc(`低于最低售价 R${fmtAmt(r.min_price_r, 2)}`)}"` : ''}><span class="sp-name">${esc(sp.store)}</span><span class="sp-price">${p}</span></div>`;
           }).join('');
-          return `<div class="store-hover" tabindex="0" aria-label="展开在售店铺价格"><span class="sp-summary${lowCnt ? ' has-low' : ''}">${list.length}店<span class="sp-caret">▾</span></span><div class="store-pop">${rows}</div></div>`;
+          return `<div class="store-hover" tabindex="0" aria-label="展开在售店铺价格"><span class="sp-summary">${list.length}店<span class="sp-caret">▾</span></span><div class="store-pop">${rows}</div></div>`;
         },
         csv: (r) => (r.store_prices || []).map((sp) => `${sp.store}:${isNum(sp.selling_price) ? amtPlain(sp.selling_price, 2) : ''}`).join(' | '),
       });
@@ -929,6 +929,7 @@
 
   // ---------------- 低价预警（全部店铺已上架中：在售价格R < 最低售价R） ----------------
   function lowPriceAlerts() {
+    if (Array.isArray(state.lowAlerts)) return state.lowAlerts;
     const out = [];
     (state.rows || []).forEach((r) => {
       const min = isNum(r.min_price_r) ? r.min_price_r : null;
@@ -2110,6 +2111,7 @@
   async function loadOverview(silentRender) {
     const j = await api('/api/overview');
     state.rows = j.rows || [];
+    state.lowAlerts = j.low_alerts || [];
     state.meta = j.meta || null;
     state.stores = j.stores || [];
     state.serverDate = j.server_date || '';
@@ -2254,6 +2256,7 @@
     try {
       const [ov, up, st] = await Promise.all([api('/api/overview'), api('/api/uploads'), api('/api/settings')]);
       state.rows = ov.rows || [];
+      state.lowAlerts = ov.low_alerts || [];
       state.meta = ov.meta;
       state.stores = ov.stores || [];
       state.serverDate = ov.server_date || '';

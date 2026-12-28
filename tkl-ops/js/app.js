@@ -50,7 +50,9 @@
     return { cls, card: lv === 'red' ? 'warn' : '', level: lv };
   }
   function storeName(no) {
-    return no ? no + '店' : '—';
+    if (!no) return '—';
+    const found = (state.stores || []).find((x) => Number(x.store_no) === Number(no));
+    return found ? found.store : (Number(no) + '店');
   }
   function lsGet(key, def) {
     try {
@@ -441,6 +443,7 @@
     });
     $$('#view-config .cfg-pane').forEach((p) => { p.hidden = p.dataset.pane !== tab; });
     if (tab === 'backup') renderBackupPanel();
+    if (tab === 'stores') renderStoreMgmt();
     if (tab === 'account' && window.TKLAccountPanel) window.TKLAccountPanel.render($('#accPanel'));
   }
 
@@ -1415,11 +1418,11 @@
   function buildStoreSelect() {
     const sel = $('#storeSelect');
     sel.innerHTML = state.stores.map((s) => `<option value="${s.store_no}">${s.store} · 已上架 ${s.listed}</option>`).join('');
-    if (!state.storeNo) {
-      const first = state.stores.find((s) => s.listed > 0);
-      state.storeNo = first ? first.store_no : 8;
+    if (!state.storeNo || !state.stores.some((s) => Number(s.store_no) === Number(state.storeNo))) {
+      const first = state.stores.find((s) => s.listed > 0) || state.stores[0];
+      state.storeNo = first ? first.store_no : null;
     }
-    sel.value = String(state.storeNo);
+    sel.value = String(state.storeNo || '');
   }
 
   // 上传/恢复数据后，把「店铺已上架」下拉与上传卡片的归属店铺下拉（已上架 N）同步成最新
@@ -1430,7 +1433,10 @@
       const cur = sel.value || String(state.storeNo || '');
       sel.innerHTML = state.stores.map((s) => `<option value="${s.store_no}">${s.store} · 已上架 ${s.listed}</option>`).join('');
       const pick = cur && state.stores.some((s) => String(s.store_no) === cur) ? cur : String(state.storeNo || '');
-      if (pick) sel.value = pick;
+      const valid = pick && state.stores.some((s) => String(s.store_no) === pick)
+        ? pick : String((state.stores.find((s) => s.listed > 0) || state.stores[0] || {}).store_no || '');
+      state.storeNo = valid ? Number(valid) : null;
+      if (valid) sel.value = valid;
     }
     ['sales', 'offers', 'returns'].forEach((k) => {
       const el = $('#pick-' + k);
@@ -1935,6 +1941,71 @@
     finally { btn.disabled = false; }
   }
 
+  // ---------------- 店铺管理 ----------------
+  function storeRowsFromState() {
+    const cfg = (state.settings && Array.isArray(state.settings.stores) && state.settings.stores.length)
+      ? state.settings.stores
+      : (state.stores || []).map((x) => ({ no: x.store_no, name: x.store, operator: '', department: '' }));
+    return cfg.slice().sort((a, b) => Number(a.no) - Number(b.no))
+      .map((x) => ({ no: Number(x.no) || '', name: x.name || '', operator: x.operator || '', department: x.department || '' }));
+  }
+
+  function renderStoreMgmt() {
+    const tbody = $('#storeMgmtTable tbody');
+    if (!tbody) return;
+    const rows = storeRowsFromState();
+    tbody.innerHTML = rows.map((r) => `<tr>
+      <td><input class="input" data-sf="no" type="number" min="1" max="999" value="${esc(r.no)}" style="width:92px"></td>
+      <td><input class="input" data-sf="name" type="text" value="${esc(r.name)}" placeholder="如：8店" style="width:150px"></td>
+      <td><input class="input" data-sf="operator" type="text" value="${esc(r.operator)}" placeholder="运营人员" style="width:140px"></td>
+      <td><input class="input" data-sf="department" type="text" value="${esc(r.department)}" placeholder="归属部门" style="width:160px"></td>
+      <td><button class="btn btn-outline btn-sm" type="button" data-store-del="1">删除</button></td>
+    </tr>`).join('');
+    $$('[data-store-del]', tbody).forEach((btn) => btn.addEventListener('click', () => btn.closest('tr').remove()));
+  }
+
+  function addStoreRow() {
+    const tbody = $('#storeMgmtTable tbody');
+    if (!tbody) return;
+    const used = new Set($$('[data-sf="no"]', tbody).map((x) => Number(x.value)));
+    let no = 1;
+    while (used.has(no)) no++;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input class="input" data-sf="no" type="number" min="1" max="999" value="${no}" style="width:92px"></td>
+      <td><input class="input" data-sf="name" type="text" value="${no}店" placeholder="如：8店" style="width:150px"></td>
+      <td><input class="input" data-sf="operator" type="text" placeholder="运营人员" style="width:140px"></td>
+      <td><input class="input" data-sf="department" type="text" placeholder="归属部门" style="width:160px"></td>
+      <td><button class="btn btn-outline btn-sm" type="button" data-store-del="1">删除</button></td>`;
+    tbody.appendChild(tr);
+    $('[data-store-del]', tr).addEventListener('click', () => tr.remove());
+    $('[data-sf="name"]', tr).focus();
+    $('[data-sf="name"]', tr).select();
+  }
+
+  async function saveStoreMgmt() {
+    const rows = $$('#storeMgmtTable tbody tr').map((tr) => {
+      const get = (k) => { const el = $(`[data-sf="${k}"]`, tr); return el ? el.value.trim() : ''; };
+      return { no: Number(get('no')), name: get('name'), operator: get('operator'), department: get('department') };
+    });
+    if (!rows.length) { toast('至少保留一个店铺', true); return; }
+    const btn = $('#btnSaveStores');
+    btn.disabled = true;
+    try {
+      await api('/api/settings/stores', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stores: rows }),
+      });
+      await Promise.all([loadSettings(), loadOverview(false)]);
+      if (state.storeData && !state.stores.some((x) => Number(x.store_no) === Number(state.storeNo))) state.storeData = null;
+      buildUploadGrids();
+      updateUploadsUI();
+      renderStoreMgmt();
+      renderSideAccount();
+      toast(`已保存 ${rows.length} 个店铺，上传模板与校验规则已同步更新`);
+    } catch (e) { toast(e.message, true); }
+    finally { btn.disabled = false; }
+  }
+
   function resetCargo() {
     const s = state.settings;
     if (!s) return;
@@ -2150,6 +2221,10 @@
     $('#btnRefreshRate').addEventListener('click', refreshRate);
     const btnMetrics = $('#btnSaveMetrics');
     if (btnMetrics) btnMetrics.addEventListener('click', saveMetrics);
+    const btnAddStore = $('#btnAddStore');
+    if (btnAddStore) btnAddStore.addEventListener('click', addStoreRow);
+    const btnSaveStores = $('#btnSaveStores');
+    if (btnSaveStores) btnSaveStores.addEventListener('click', saveStoreMgmt);
 
     $('#modalClose').addEventListener('click', closeModal);
     $('#modalMask').addEventListener('click', (e) => { if (e.target.id === 'modalMask') closeModal(); });

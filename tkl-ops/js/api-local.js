@@ -21,8 +21,33 @@
   const HOLIDAYS = CAT.HOLIDAYS || [];
   const WMO = CAT.WMO || {};
   const CITIES = CAT.CITIES || [];
-  const STORE_COUNT = 11;
-  const storeNameOf = (n) => (n ? n + '店' : '');
+  function storeConfigs() {
+    const raw = (DB && DB.settings && DB.settings.stores);
+    if (Array.isArray(raw) && raw.length) {
+      return raw.map((x) => ({
+        no: Number(x.no),
+        name: s(x.name) || (Number(x.no) + '店'),
+        operator: s(x.operator),
+        department: s(x.department),
+      })).filter((x) => Number.isInteger(x.no) && x.no > 0).sort((a, b) => a.no - b.no);
+    }
+    const base = (TEMPLATE_HEADERS.mapping || []).map((h) => /^(\d+)店对应条形码$/.exec(h))
+      .filter(Boolean).map((m) => Number(m[1]));
+    const nos = base.length ? base : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    return nos.map((no) => ({ no, name: no + '店', operator: '', department: '' }));
+  }
+  function storeNos() { return storeConfigs().map((c) => c.no); }
+  function storeNameOf(n) {
+    if (!n) return '';
+    const c = storeConfigs().find((x) => x.no === Number(n));
+    return c ? c.name : (Number(n) + '店');
+  }
+  function templateHeaders(kind) {
+    if (kind === 'mapping') {
+      return ['ERPsku', '产品名称', '产品图片'].concat(storeConfigs().map((x) => x.name + '对应条形码'));
+    }
+    return TEMPLATE_HEADERS[kind] || [];
+  }
 
   /* ==================== 基础工具 ==================== */
   const pad2 = (n) => String(n).padStart(2, '0');
@@ -315,7 +340,7 @@
   function normHead(h) { return String(h == null ? '' : h).replace(/ /g, '').replace(/\u3000/g, '').trim().toUpperCase(); }
 
   function validateTemplate(wb, kind) {
-    const want = TEMPLATE_HEADERS[kind];
+    const want = templateHeaders(kind);
     if (!want) return;
     const ws = wb.Sheets[wb.SheetNames[0]];
     if (!ws) throw new Error('工作簿为空，请下载模板后按模板上传，本次未写入任何数据');
@@ -527,7 +552,7 @@
     let headers = fr.headers, rows = fr.rows, title = fr.title;
     for (const nm of wb.SheetNames) {
       const grid = sheetGridAll(wb.Sheets[nm]);
-      if (grid.length && (grid[0] || []).some((h) => s(h).indexOf('店对应条形码') >= 0)) {
+      if (grid.length && (grid[0] || []).some((h) => s(h).indexOf('对应条形码') >= 0)) {
         headers = (grid[0] || []).map(s);
         rows = grid.slice(1).map((r) => r || []);
         title = nm;
@@ -537,10 +562,17 @@
     const erpI = colOf(headers, 'ERPsku');
     const nameI = colOf(headers, '产品名称');
     const imgI = colOf(headers, '产品图片');
+    const nameToNo = {};
+    storeConfigs().forEach((st) => { nameToNo[normHead(st.name + '对应条形码')] = st.no; });
     const storeCols = [];
     headers.forEach((h, i) => {
-      const m = /^(\d+)店对应条形码$/.exec(h);
-      if (m) storeCols.push([Number(m[1]), i]);
+      const nh = normHead(h);
+      let no = nameToNo[nh];
+      if (no == null) {
+        const m = /^(\d+)店对应条形码$/.exec(s(h));
+        if (m) no = Number(m[1]);
+      }
+      if (no != null) storeCols.push([no, i]);
     });
     const images = extractCellImages(buf);
     let inserted = 0, updated = 0, skipped = 0, imgSaved = 0;
@@ -612,17 +644,18 @@
   }
   function detectStore(skuKeys) {
     const keys = Array.from(new Set(skuKeys.map(keyOf).filter(Boolean)));
+    const nos = storeNos();
     const counts = {};
-    for (let st = 1; st <= STORE_COUNT; st++) counts[st] = 0;
+    nos.forEach((st) => { counts[st] = 0; });
     const ix = buildBarcodeIndex();
     keys.forEach((k) => {
-      for (let st = 1; st <= STORE_COUNT; st++) {
+      nos.forEach((st) => {
         if (ix.byStore[st] && ix.byStore[st][k] != null) counts[st]++;
-      }
+      });
     });
-    let best = 1;
-    for (let st = 2; st <= STORE_COUNT; st++) if (counts[st] > counts[best]) best = st;
-    if (!counts[best]) return [null, counts];
+    let best = nos[0] || null;
+    nos.forEach((st) => { if (best == null || counts[st] > counts[best]) best = st; });
+    if (best == null || !counts[best]) return [null, counts];
     return [best, counts];
   }
   function chooseStore(storeParam, skuKeys) {
@@ -1107,8 +1140,8 @@
   }
 
   function storeList() {
-    const out = [];
-    for (let n = 1; n <= STORE_COUNT; n++) {
+    return storeConfigs().map((cfg) => {
+      const n = cfg.no;
       let buyable = 0, listed = 0, total = 0;
       Object.keys(DB.offers).forEach((k) => {
         const o = DB.offers[k];
@@ -1122,9 +1155,11 @@
       Object.keys(DB.barcodes).forEach((k) => { const b = DB.barcodes[k]; if (b.store_no === n) bcSet.add(b.barcode_key); });
       let salesRows = 0;
       Object.keys(DB.sales).forEach((k) => { if (DB.sales[k].store_no === n) salesRows++; });
-      out.push({ store_no: n, store: storeNameOf(n), buyable, listed, offers: total, barcodes: bcSet.size, sales_rows: salesRows });
-    }
-    return out;
+      return {
+        store_no: n, store: cfg.name, operator: cfg.operator, department: cfg.department,
+        buyable, listed, offers: total, barcodes: bcSet.size, sales_rows: salesRows,
+      };
+    });
   }
 
   function rateInfo() {
@@ -1309,7 +1344,7 @@
 
   /* ==================== 模板下载 ==================== */
   function downloadTemplate(kind) {
-    const heads = TEMPLATE_HEADERS[kind];
+    const heads = templateHeaders(kind);
     if (!heads) return;
     const label = TEMPLATE_LABELS[kind] || kind;
     const wb = window.XLSX.utils.book_new();
@@ -1539,7 +1574,8 @@
       excl: t.prices, incl: t.prices.map((p) => roundTo(p * VAT_RATE, 2)),
     }));
     return {
-      rate: rateInfo(), fees: feesConfig(), cargo_types: types, delivery_tiers: tiers,
+      rate: rateInfo(), fees: feesConfig(), stores: storeConfigs(),
+      cargo_types: types, delivery_tiers: tiers,
       weight_tiers: WEIGHT_TIERS, cargo_to_std: CARGO_TO_STD_CATEGORY, vat: VAT_RATE,
       defaults: DEFAULT_SETTINGS, metric_thresholds: metricThresholds(), metric_rules: METRIC_RULES,
       server_date: todayStr(),
@@ -1619,7 +1655,7 @@
         if (rest === 'uploads') return ok(uploadsPayload());
         if (seg[0] === 'store') {
           const no = Number(seg[1]);
-          if (!(no >= 1 && no <= 11)) return fail('店铺不存在');
+          if (storeNos().indexOf(no) < 0) return fail('店铺不存在');
           const data = buildStore(no);
           data.meta = overviewMeta();
           return ok(data);
@@ -1706,6 +1742,26 @@
           DB.settings.metric_thresholds = saved;
           queueSave();
           return ok({ metric_thresholds: metricThresholds() });
+        }
+        if (rest === 'settings/stores') {
+          const arr = Array.isArray(body().stores) ? body().stores : [];
+          const seenNo = new Set(), seenName = new Set(), out = [];
+          for (const x of arr) {
+            const no = Number(x.no);
+            const name = s(x.name);
+            if (!Number.isInteger(no) || no < 1 || no > 999) return fail('店铺编号需为 1~999 的整数');
+            if (seenNo.has(no)) return fail('店铺编号重复：' + no);
+            if (!name) return fail('店铺 ' + no + ' 的名称不能为空');
+            const nh = normHead(name);
+            if (seenName.has(nh)) return fail('店铺名称重复：' + name);
+            if (name.indexOf('对应条形码') >= 0) return fail('店铺名称不能包含「对应条形码」');
+            seenNo.add(no); seenName.add(nh);
+            out.push({ no, name, operator: s(x.operator), department: s(x.department) });
+          }
+          if (!out.length) return fail('至少保留一个店铺');
+          DB.settings.stores = out.sort((a, b) => a.no - b.no);
+          queueSave();
+          return ok({ stores: storeConfigs() });
         }
         if (seg[0] === 'upload' && seg.length >= 3) {
           const scope = seg[1], kind = seg[2];

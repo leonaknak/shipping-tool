@@ -642,6 +642,13 @@
     if (DB.purchase[k]) return DB.purchase[k].erp_key;
     return null;
   }
+  // 只读重解析：条形码对照表后补导入时，旧 offer 也能即时关联到 ERP，不改写已存数据
+  function effectiveErp(o, ix) {
+    if (!o) return null;
+    if (o.erp_key) return o.erp_key;
+    if (!o.sku) return null;
+    return resolveErpIdx(ix || buildBarcodeIndex(), o.store_no, o.sku);
+  }
   function detectStore(skuKeys) {
     const keys = Array.from(new Set(skuKeys.map(keyOf).filter(Boolean)));
     const nos = storeNos();
@@ -893,12 +900,14 @@
       barcodes[b.erp_key][b.store_no] = b.barcode;
     });
     const latestOffer = {};
+    const ix = buildBarcodeIndex();
     Object.keys(DB.offers).forEach((ok) => {
       const o = DB.offers[ok];
-      if (o.erp_key == null || o.selling_price == null) return;
+      const ek = effectiveErp(o, ix);
+      if (ek == null || o.selling_price == null) return;
       const score = (o.offer_date || '') + '\u0001' + (o.updated_at || '');
-      const cur = latestOffer[o.erp_key];
-      if (!cur || score >= cur.score) latestOffer[o.erp_key] = { score, price: Number(o.selling_price) };
+      const cur = latestOffer[ek];
+      if (!cur || score >= cur.score) latestOffer[ek] = { score, price: Number(o.selling_price) };
     });
     return { products, purchase, codes, barcodes, latestOffer };
   }
@@ -988,20 +997,22 @@
     const fees = feesConfig();
     const crates = cargoRates();
     const maps = loadMaps();
+    const ix = buildBarcodeIndex();
     const keys = new Set();
     Object.keys(maps.products).forEach((k) => keys.add(k));
     Object.keys(maps.purchase).forEach((k) => keys.add(k));
     Object.keys(maps.codes).forEach((k) => keys.add(k));
-    Object.keys(DB.offers).forEach((k) => { const o = DB.offers[k]; if (o.erp_key) keys.add(o.erp_key); });
+    Object.keys(DB.offers).forEach((k) => { const ek = effectiveErp(DB.offers[k], ix); if (ek) keys.add(ek); });
     const listedKeys = new Set();
     const storePrices = {};
     Object.keys(DB.offers).forEach((k) => {
       const o = DB.offers[k];
+      const ek = effectiveErp(o, ix);
       const g = offerGroup(o.status);
-      if (!o.erp_key || (g !== 'buyable' && g !== 'notbuyable')) return;
-      listedKeys.add(o.erp_key);
-      if (!storePrices[o.erp_key]) storePrices[o.erp_key] = [];
-      storePrices[o.erp_key].push({
+      if (!ek || (g !== 'buyable' && g !== 'notbuyable')) return;
+      listedKeys.add(ek);
+      if (!storePrices[ek]) storePrices[ek] = [];
+      storePrices[ek].push({
         store_no: o.store_no,
         store: storeNameOf(o.store_no),
         selling_price: o.selling_price != null ? Number(o.selling_price) : null,
@@ -1016,11 +1027,45 @@
     });
   }
 
+  // 低价预警：直接按已上架 offer 与产品信息表最低售价R 比对，覆盖全部店铺（含后补店铺）
+  function buildLowPriceAlerts() {
+    const maps = loadMaps();
+    const ix = buildBarcodeIndex();
+    const out = [];
+    Object.keys(DB.offers).forEach((k) => {
+      const o = DB.offers[k];
+      if (!isListedOffer(o.status)) return;
+      const ek = effectiveErp(o, ix);
+      if (!ek) return;
+      const p = maps.products[ek] || {}, cd = maps.codes[ek] || {}, pu = maps.purchase[ek] || {};
+      const min = p.min_price == null ? null : Number(p.min_price);
+      const sell = o.selling_price == null ? null : Number(o.selling_price);
+      if (min == null || sell == null || !isFinite(min) || !isFinite(sell) || sell >= min) return;
+      out.push({
+        erp: p.erp_sku || cd.erp_sku || pu.erp_sku || ek,
+        erp_key: ek,
+        name: p.name || cd.name || pu.name || '',
+        name_en: p.name_en || '',
+        image: cd.image_file || null,
+        min_price_r: min,
+        store_no: o.store_no,
+        store: storeNameOf(o.store_no),
+        selling_price: sell,
+        diff_r: roundTo(min - sell, 2),
+        diff_pct: (min - sell) / min,
+        sku: o.sku,
+        status: o.status,
+      });
+    });
+    return out.sort((a, b) => (b.diff_r - a.diff_r) || (a.store_no - b.store_no) || String(a.erp).localeCompare(String(b.erp)));
+  }
+
   function buildStore(storeNo) {
     const rate = Number(DB.settings.exchange_rate) || 2.6;
     const fees = feesConfig();
     const crates = cargoRates();
     const maps = loadMaps();
+    const ix = buildBarcodeIndex();
 
     let salesRef = null, retRef = null;
     Object.keys(DB.sales).forEach((k) => {
@@ -1086,7 +1131,7 @@
     const rows = [];
     for (const o of offers) {
       const sk = o.sku_key;
-      const erpKey = o.erp_key;
+      const erpKey = effectiveErp(o, ix);
       let row;
       if (erpKey) {
         row = computeBase(erpKey, maps, rate, fees, crates);
@@ -1644,7 +1689,7 @@
       if (method === 'GET') {
         if (rest === 'overview') {
           return ok({
-            rows: buildSummary(), meta: overviewMeta(), stores: storeList(),
+            rows: buildSummary(), low_alerts: buildLowPriceAlerts(), meta: overviewMeta(), stores: storeList(),
             server_date: todayStr(), server_time: nowStr(),
           });
         }

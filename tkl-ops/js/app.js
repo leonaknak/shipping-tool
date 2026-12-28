@@ -12,6 +12,16 @@
     if (!isNum(v)) return '';
     return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   }
+  // 金额展示：整数不带 .00，有小数时按实际小数位显示（最多 d 位）
+  function fmtAmt(v, d = 2) {
+    if (!isNum(v)) return '';
+    return Number(v.toFixed(d)).toLocaleString('en-US', { maximumFractionDigits: d });
+  }
+  // 导出/纯文本金额：同样去尾零，不加千分位（避免破坏 CSV 分隔）
+  function amtPlain(v, d = 2) {
+    if (!isNum(v)) return '';
+    return String(Number(v.toFixed(d)));
+  }
   function pct(v, d = 2) {
     if (!isNum(v)) return '';
     return (v * 100).toFixed(d) + '%';
@@ -630,18 +640,18 @@
     return (r) => {
       const v = r[key];
       if (!isNum(v)) return DASH;
-      return `<span class="${opt.cls || ''}">${fmt(v, opt.digits == null ? 2 : opt.digits)}</span>`;
+      return `<span class="${opt.cls || ''}">${fmtAmt(v, opt.digits == null ? 2 : opt.digits)}</span>`;
     };
   }
   function numCsv(key, digits) {
-    return (r) => (isNum(r[key]) ? Number(r[key]).toFixed(digits == null ? 2 : digits) : '');
+    return (r) => (isNum(r[key]) ? amtPlain(r[key], digits == null ? 2 : digits) : '');
   }
   function profitCell(key) {
     return (r) => {
       const v = r[key];
       if (!isNum(v)) return DASH;
       const c = v < 0 ? 'neg' : v > 0 ? 'pos' : '';
-      return `<span class="${c}">${fmt(v, 2)}</span>`;
+      return `<span class="${c}">${fmtAmt(v, 2)}</span>`;
     };
   }
   function dimCell(key) {
@@ -706,8 +716,8 @@
         render: (r) => {
           if (!isNum(r.selling_price)) return DASH;
           const low = isNum(r.min_price_r) && r.selling_price < r.min_price_r;
-          const tip = low ? `在售价格 R${fmt(r.selling_price, 2)} 低于最低售价 R${fmt(r.min_price_r, 2)}` : '';
-          return `<span class="${low ? 'neg neg-bold' : ''}"${tip ? ` data-tip="${esc(tip)}"` : ''}>${fmt(r.selling_price, 2)}</span>`;
+          const tip = low ? `在售价格 R${fmtAmt(r.selling_price, 2)} 低于最低售价 R${fmtAmt(r.min_price_r, 2)}` : '';
+          return `<span class="${low ? 'neg neg-bold' : ''}"${tip ? ` data-tip="${esc(tip)}"` : ''}>${fmtAmt(r.selling_price, 2)}</span>`;
         },
         csv: numCsv('selling_price'),
       });
@@ -780,7 +790,7 @@
         render: (r) => {
           if (!isNum(r.min_price_r)) return DASH;
           const low = isNum(r.selling_price) && r.selling_price < r.min_price_r;
-          return `<span style="font-weight:700${low ? ';color:#d13c5a' : ''}">${fmt(r.min_price_r, 2)}</span>`;
+          return `<span style="font-weight:700${low ? ';color:#d13c5a' : ''}">${fmtAmt(r.min_price_r, 2)}</span>`;
         },
         csv: numCsv('min_price_r'),
       });
@@ -790,25 +800,27 @@
         tip: '最低售价R：来自产品信息表；该列为空时，用最近一次 offer 的在售价格兜底（单元格标注 offer价）',
         render: (r) => {
           if (!isNum(r.price_r)) return DASH;
-          let h = `<span style="font-weight:700">${fmt(r.price_r, 2)}</span>`;
+          let h = `<span style="font-weight:700">${fmtAmt(r.price_r, 2)}</span>`;
           if (r.price_source === 'offer') h += `<span class="cell-tag" data-tip="产品信息表最低售价R为空，当前显示该产品最近一次 offer 在售价格">offer价</span>`;
           return h;
         },
         csv: numCsv('price_r'),
       });
       add({
-        key: 'store_prices', label: '在售店铺及售价', cls: 'text', sortable: false,
-        tip: '各店铺已上架（Buyable / Not Buyable）的在售价格R；低于最低售价R 的标红加粗',
+        key: 'store_prices', label: '在售店铺', cls: 'text', sortable: false, width: 92,
+        tip: '各店铺已上架（Buyable / Not Buyable）；鼠标悬浮或点击展开各店在售价格R，每店一行；低于最低售价R 的标红',
         render: (r) => {
           const list = r.store_prices || [];
           if (!list.length) return DASH;
-          return `<div class="store-price-list">${list.map((sp) => {
+          const lowCnt = list.filter((sp) => isNum(r.min_price_r) && isNum(sp.selling_price) && sp.selling_price < r.min_price_r).length;
+          const rows = list.map((sp) => {
             const low = isNum(r.min_price_r) && isNum(sp.selling_price) && sp.selling_price < r.min_price_r;
-            const p = isNum(sp.selling_price) ? fmt(sp.selling_price, 2) : '—';
-            return `<span class="sp-item${low ? ' sp-low' : ''}" data-tip="${esc(`${sp.store} 在售价格 R${p}${low ? ' · 低于最低售价 R' + fmt(r.min_price_r, 2) : ''}`)}"><em>${esc(sp.store)}</em> ${p}</span>`;
-          }).join('')}</div>`;
+            const p = isNum(sp.selling_price) ? fmtAmt(sp.selling_price, 2) : '—';
+            return `<div class="sp-row${low ? ' sp-low' : ''}"${low ? ` data-tip="${esc(`低于最低售价 R${fmtAmt(r.min_price_r, 2)}`)}"` : ''}><span class="sp-name">${esc(sp.store)}</span><span class="sp-price">${p}</span></div>`;
+          }).join('');
+          return `<div class="store-hover" tabindex="0" aria-label="展开在售店铺价格"><span class="sp-summary${lowCnt ? ' has-low' : ''}">${list.length}店<span class="sp-caret">▾</span></span><div class="store-pop">${rows}</div></div>`;
         },
-        csv: (r) => (r.store_prices || []).map((sp) => `${sp.store}:${isNum(sp.selling_price) ? fmt(sp.selling_price, 2) : ''}`).join(' | '),
+        csv: (r) => (r.store_prices || []).map((sp) => `${sp.store}:${isNum(sp.selling_price) ? amtPlain(sp.selling_price, 2) : ''}`).join(' | '),
       });
     }
     add({
@@ -851,7 +863,7 @@
       render: (r) => {
         if (!isNum(r.head_r)) return DASH;
         const tip = r.head_source === 'volume' ? '头程运费¥为空：长×宽×高/1,000,000 × 运费/CBM × 汇率' : '来自采购运费明细表 头程运费¥ × 汇率';
-        return `<span data-tip="${esc(tip)}">${fmt(r.head_r, 2)}</span>`;
+        return `<span data-tip="${esc(tip)}">${fmtAmt(r.head_r, 2)}</span>`;
       },
       csv: numCsv('head_r'),
     });
@@ -860,9 +872,9 @@
       tip: '尾程送仓R = 尾程运费¥ × 汇率 + 送仓费R（默认 28R/件）',
       render: (r) => {
         if (!isNum(r.tail_r)) return DASH;
-        if (!isNum(r.tail_cny) || !isNum(r.rate) || r.rate === 0) return `<span>${fmt(r.tail_r, 2)}</span>`;
+        if (!isNum(r.tail_cny) || !isNum(r.rate) || r.rate === 0) return `<span>${fmtAmt(r.tail_r, 2)}</span>`;
         const fee = r.tail_r - r.tail_cny * r.rate;
-        return `<span data-tip="尾程运费¥ ${fmt(r.tail_cny, 2)} × 汇率 + 送仓费 ${fmt(fee, 2)}">${fmt(r.tail_r, 2)}</span>`;
+        return `<span data-tip="尾程运费¥ ${fmtAmt(r.tail_cny, 2)} × 汇率 + 送仓费 ${fmtAmt(fee, 2)}">${fmtAmt(r.tail_r, 2)}</span>`;
       },
       csv: numCsv('tail_r'),
     });
@@ -872,7 +884,7 @@
       render: (r) => {
         if (!isNum(r.delivery_r)) return DASH;
         const tip = `体积档 ${r.delivery_volume_tier} × 重量档 ${r.delivery_weight_tier} · 不含税 R${r.delivery_excl} × 1.15`;
-        return `<span data-tip="${esc(tip)}">${fmt(r.delivery_r, 2)}</span>`;
+        return `<span data-tip="${esc(tip)}">${fmtAmt(r.delivery_r, 2)}</span>`;
       },
       csv: numCsv('delivery_r'),
     });
@@ -904,8 +916,8 @@
       render: (r) => {
         if (!r.logistics) return DASH;
         const tip = r.head_source === 'volume'
-          ? `头程运费¥为空：长×宽×高 ÷ 1,000,000 × 运费/CBM（${r.logistics}）= ¥${fmt(r.head_cny, 2)}`
-          : `头程取自采购运费明细表 头程运费¥ ¥${fmt(r.head_cny, 2)}；运费/CBM（${r.logistics}）仅作展示`;
+          ? `头程运费¥为空：长×宽×高 ÷ 1,000,000 × 运费/CBM（${r.logistics}）= ¥${fmtAmt(r.head_cny, 2)}`
+          : `头程取自采购运费明细表 头程运费¥ ¥${fmtAmt(r.head_cny, 2)}；运费/CBM（${r.logistics}）仅作展示`;
         return `<span data-tip="${esc(tip)}">${esc(r.logistics)}</span>`;
       },
       csv: (r) => r.logistics || '',
@@ -957,7 +969,7 @@
       {
         key: 'min_price_r', label: '最低售价R', sortDir: -1,
         tip: '来自产品信息表的最低售价R',
-        render: (r) => `<span style="font-weight:700">${fmt(r.min_price_r, 2)}</span>`,
+        render: (r) => `<span style="font-weight:700">${fmtAmt(r.min_price_r, 2)}</span>`,
         csv: numCsv('min_price_r'),
       },
       {
@@ -969,7 +981,7 @@
       {
         key: 'selling_price', label: '在售价格R', sortDir: 1,
         tip: '该店铺 offer_export 中的在售价格R，低于最低售价R 标红加粗',
-        render: (r) => `<span class="neg neg-bold" data-tip="${esc(`低于最低售价 R${fmt(r.min_price_r, 2)}，差价 R${fmt(r.diff_r, 2)}`)}">${fmt(r.selling_price, 2)}</span>`,
+        render: (r) => `<span class="neg neg-bold" data-tip="${esc(`低于最低售价 R${fmtAmt(r.min_price_r, 2)}，差价 R${fmtAmt(r.diff_r, 2)}`)}">${fmtAmt(r.selling_price, 2)}</span>`,
         csv: numCsv('selling_price'),
       },
     ];
@@ -2211,6 +2223,11 @@
       paintKpiPopover();
     });
     $('#popover').addEventListener('click', (e) => e.stopPropagation());
+    document.addEventListener('click', (e) => {
+      const h = e.target.closest ? e.target.closest('.store-hover') : null;
+      $$('.store-hover.open').forEach((el) => { if (el !== h) el.classList.remove('open'); });
+      if (h) { e.stopPropagation(); h.classList.toggle('open'); }
+    });
     document.addEventListener('click', () => closePopover());
     window.addEventListener('resize', () => closePopover());
 

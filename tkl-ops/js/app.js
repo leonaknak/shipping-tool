@@ -222,14 +222,6 @@
       },
     },
     {
-      key: 'all_cbm', label: '总CBM',
-      build: (rows) => ({
-        val: fmt(sumOf(rows, 'cbm'), 3) + '<small class="kpi-unit">m³</small>',
-        sub: '长 × 宽 × 高 ÷ 1,000,000',
-        tip: '全部填写了长宽高产品的体积合计（单位立方米）',
-      }),
-    },
-    {
       key: 'all_low_margin', label: '毛利率＜10%数',
       build: (rows) => {
         const n = rows.filter((r) => isNum(r.margin) && r.margin < 0.1).length;
@@ -260,7 +252,7 @@
   const COL_PREF_KEY = 'ops_cols_v1';
   function normalizeColPrefs(raw) {
     const out = {};
-    ['all', 'store'].forEach((s) => {
+    ['all', 'store', 'lowprice'].forEach((s) => {
       const d = (raw && raw[s]) || {};
       out[s] = {
         order: Array.isArray(d.order) ? d.order : [],
@@ -276,6 +268,7 @@
     return valid.length ? valid : KPI_DEFAULT.slice();
   }
 
+  const IMG_MODE_KEY = 'ops_img_mode_v1';
   const state = {
     view: 'products',
     serverDate: '',
@@ -288,12 +281,13 @@
     storeNo: null,
     storeData: null,
     storeReqId: 0,
+    imgMode: lsGet(IMG_MODE_KEY, 'small') === 'big' ? 'big' : 'small',
     q: '',
     cargo: '',
     price: '',
     sort: null,
     page: 1,
-    pageSize: 20,
+    pageSize: lsGet(IMG_MODE_KEY, 'small') === 'big' ? 10 : 20,
     columns: [],
     allColumns: [],
     filtered: [],
@@ -395,11 +389,11 @@
 
   // ---------------- 导航（左侧：产品列表 / 5 个工具 / 上传数据 / 配置） ----------------
   const VIEW_META = {
-    products: ['产品列表', '全部产品利润测算与店铺已上架视图'],
+    products: ['产品列表', '全部产品、店铺已上架与低价预警视图'],
     upload: ['上传数据', '每日销售 / 上架 / 退货数据与基础资料更新'],
     config: ['配置', '汇率、费用参数、配送费档位、海运价格、数据备份与账号管理'],
   };
-  const TOOL_META = { profit: '利润快算', label: '标签裁剪', rate: '汇率换算', clock: '世界时间', link: '链接转换' };
+  const TOOL_META = { profit: '利润快算', label: '标签裁剪', rate: '汇率换算', clock: '世界时间' };
   let currentTool = '';
 
   function renderSide() {
@@ -408,6 +402,7 @@
     const rate = Number(r.exchange_rate);
     const cntAll = $('#cntAll'); if (cntAll) cntAll.textContent = state.rows.length;
     const cntStore = $('#cntStore'); if (cntStore) cntStore.textContent = state.meta.listed_offers;
+    const cntLow = $('#cntLow'); if (cntLow) cntLow.textContent = lowPriceAlerts().length;
 
     const card = $('#sideRateCard');
     if (!card) return;
@@ -660,6 +655,15 @@
     };
   }
 
+  function imageThumbHtml(r) {
+    return r.image
+      ? `<img class="thumb" loading="lazy" src="${window.TKLOPS_IMG ? window.TKLOPS_IMG(r.image) : '/img/products/' + encodeURIComponent(r.image)}" alt="" onerror="this.onerror=null;this.src='./img/placeholder.svg'">`
+      : `<span class="thumb-ph">${esc((r.name || '?').slice(0, 1))}</span>`;
+  }
+  function imageColWidth() {
+    return state.imgMode === 'big' ? 88 : 54;
+  }
+
   function buildColumns() {
     const store = state.scope === 'store';
     const cols = [];
@@ -680,11 +684,9 @@
       csv: (r) => r.erp || '',
     });
     add({
-      key: 'image', label: '产品图片', cls: 'c-img sticky', sortable: false, sticky: true, locked: true, width: 54,
+      key: 'image', label: '产品图片', cls: 'c-img sticky', sortable: false, sticky: true, locked: true, width: imageColWidth(),
       tip: '产品缩略图：从店铺编码对照表中提取的内嵌图片',
-      render: (r) => r.image
-        ? `<img class="thumb" loading="lazy" src="${window.TKLOPS_IMG ? window.TKLOPS_IMG(r.image) : '/img/products/' + encodeURIComponent(r.image)}" alt="" onerror="this.onerror=null;this.src='./img/placeholder.svg'">`
-        : `<span class="thumb-ph">${esc((r.name || '?').slice(0, 1))}</span>`,
+      render: imageThumbHtml,
       csv: null,
     });
 
@@ -781,7 +783,7 @@
       });
     } else {
       add({
-        key: 'price_r', label: '售价R', sortDir: -1,
+        key: 'price_r', label: '最低售价R', sortDir: -1,
         tip: '最低售价R：来自产品信息表；该列为空时，用最近一次 offer 的在售价格兜底（单元格标注 offer价）',
         render: (r) => {
           if (!isNum(r.price_r)) return DASH;
@@ -790,6 +792,20 @@
           return h;
         },
         csv: numCsv('price_r'),
+      });
+      add({
+        key: 'store_prices', label: '在售店铺及售价', cls: 'text', sortable: false,
+        tip: '各店铺已上架（Buyable / Not Buyable）的在售价格R；低于最低售价R 的标红加粗',
+        render: (r) => {
+          const list = r.store_prices || [];
+          if (!list.length) return DASH;
+          return `<div class="store-price-list">${list.map((sp) => {
+            const low = isNum(r.min_price_r) && isNum(sp.selling_price) && sp.selling_price < r.min_price_r;
+            const p = isNum(sp.selling_price) ? fmt(sp.selling_price, 2) : '—';
+            return `<span class="sp-item${low ? ' sp-low' : ''}" data-tip="${esc(`${sp.store} 在售价格 R${p}${low ? ' · 低于最低售价 R' + fmt(r.min_price_r, 2) : ''}`)}"><em>${esc(sp.store)}</em> ${p}</span>`;
+          }).join('')}</div>`;
+        },
+        csv: (r) => (r.store_prices || []).map((sp) => `${sp.store}:${isNum(sp.selling_price) ? fmt(sp.selling_price, 2) : ''}`).join(' | '),
       });
     }
     add({
@@ -894,6 +910,66 @@
     add({ key: 'cbm', label: 'CBM', sortDir: -1, tip: 'CBM = 长 × 宽 × 高 ÷ 1,000,000', render: plainNumCell('cbm', 3), csv: numCsv('cbm', 3) });
     add({ key: 'rate', label: '汇率', sortDir: -1, tip: '当前汇率：1 CNY = X ZAR（央行中间价，每日自动更新）', render: plainNumCell('rate', 4), csv: numCsv('rate', 4) });
     return cols;
+  }
+
+  // ---------------- 低价预警（全部店铺已上架中：在售价格R < 最低售价R） ----------------
+  function lowPriceAlerts() {
+    const out = [];
+    (state.rows || []).forEach((r) => {
+      const min = isNum(r.min_price_r) ? r.min_price_r : null;
+      if (min == null) return;
+      (r.store_prices || []).forEach((sp) => {
+        if (!isNum(sp.selling_price) || sp.selling_price >= min) return;
+        out.push({
+          erp: r.erp || '', name: r.name || '', name_en: r.name_en || '', image: r.image || null,
+          min_price_r: min,
+          store_no: sp.store_no, store: sp.store || storeName(sp.store_no),
+          selling_price: sp.selling_price,
+          diff_r: min - sp.selling_price,
+          diff_pct: (min - sp.selling_price) / min,
+        });
+      });
+    });
+    return out.sort((a, b) => (b.diff_r - a.diff_r) || String(a.store_no - b.store_no) || String(a.erp).localeCompare(String(b.erp)));
+  }
+
+  function buildLowColumns() {
+    return [
+      {
+        key: 'name', label: '产品名称', cls: 'c-name sticky text', sortDir: 1, sticky: true, locked: true, width: 198,
+        sortVal: (r) => r.name || '',
+        render: (r) => `<div class="prod-name" data-tip="${esc((r.name || '') + (r.name_en ? ' / ' + r.name_en : ''))}">${esc(r.name || '—')}</div>`,
+        csv: (r) => r.name || '',
+      },
+      {
+        key: 'erp', label: 'ERP编码', cls: 'c-erp sticky text', sortDir: 1, sticky: true, locked: true, width: 108,
+        sortVal: (r) => r.erp || '',
+        render: (r) => `<span class="erp-code" data-tip="${esc(r.erp)}">${esc(r.erp)}</span>`,
+        csv: (r) => r.erp || '',
+      },
+      {
+        key: 'image', label: '产品图片', cls: 'c-img sticky', sortable: false, sticky: true, locked: true, width: imageColWidth(),
+        render: imageThumbHtml, csv: null,
+      },
+      {
+        key: 'min_price_r', label: '最低售价R', sortDir: -1,
+        tip: '来自产品信息表的最低售价R',
+        render: (r) => `<span style="font-weight:700">${fmt(r.min_price_r, 2)}</span>`,
+        csv: numCsv('min_price_r'),
+      },
+      {
+        key: 'store', label: '低价店铺名称', cls: 'text', sortDir: 1, sortVal: (r) => r.store || '',
+        tip: '在售价格低于最低售价R 的店铺',
+        render: (r) => `<span class="badge badge-amber" data-tip="${esc(r.store)} · 店铺 ${r.store_no}">${esc(r.store || '—')}</span>`,
+        csv: (r) => r.store || '',
+      },
+      {
+        key: 'selling_price', label: '在售价格R', sortDir: 1,
+        tip: '该店铺 offer_export 中的在售价格R，低于最低售价R 标红加粗',
+        render: (r) => `<span class="neg neg-bold" data-tip="${esc(`低于最低售价 R${fmt(r.min_price_r, 2)}，差价 R${fmt(r.diff_r, 2)}`)}">${fmt(r.selling_price, 2)}</span>`,
+        csv: numCsv('selling_price'),
+      },
+    ];
   }
 
   // ---------------- 列偏好（显示 / 隐藏 / 顺序） ----------------
@@ -1068,6 +1144,26 @@
 
   function applyFilters() {
     const q = state.q.trim().toLowerCase();
+    if (state.scope === 'lowprice') {
+      let rows = lowPriceAlerts();
+      if (q) rows = rows.filter((r) => [r.name, r.name_en, r.erp, r.store].join(' ').toLowerCase().includes(q));
+      if (state.sort) {
+        const key = state.sort.key;
+        const dir = state.sort.dir;
+        const get = {
+          name: (r) => r.name || '', erp: (r) => r.erp || '',
+          min_price_r: (r) => r.min_price_r, store: (r) => r.store || '',
+          selling_price: (r) => r.selling_price,
+        }[key] || ((r) => r[key]);
+        rows = rows.slice().sort((a, b) => {
+          const va = get(a), vb = get(b);
+          if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
+          return String(va).localeCompare(String(vb), 'zh') * dir;
+        });
+      }
+      state.filtered = rows;
+      return rows;
+    }
     let rows = sourceRows().filter((r) => {
       if (state.cargo && r.cargo_type !== state.cargo) return false;
       if (state.price === 'priced' && !r.has_price) return false;
@@ -1125,6 +1221,30 @@
       }).join('');
       return;
     }
+    if (state.scope === 'lowprice') {
+      const alerts = lowPriceAlerts();
+      const cnt = {};
+      const shopSet = new Set();
+      const prodSet = new Set();
+      alerts.forEach((a) => {
+        cnt[a.store] = (cnt[a.store] || 0) + 1;
+        shopSet.add(a.store);
+        prodSet.add(a.erp);
+      });
+      const top5 = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || String(a).localeCompare(String(b), 'zh')).slice(0, 5);
+      const totalCard = `<div class="kpi kpi-warn" data-tip="全部店铺已上架产品中，在售价格R 低于产品信息表最低售价R 的记录数">
+        <div class="kpi-label">预警总数</div>
+        <div class="kpi-val red">${fmt(alerts.length, 0)}<small class="kpi-unit">条</small></div>
+        <div class="kpi-sub">涉及 ${fmt(prodSet.size, 0)} 款产品 · ${fmt(shopSet.size, 0)} 个店铺</div>
+      </div>`;
+      const topCards = top5.map((store, i) => `<div class="kpi${i === 0 ? ' kpi-warn' : ''}" data-tip="${esc(`${store}：${cnt[store]} 条低价预警`)}">
+        <div class="kpi-label">TOP${i + 1} · ${esc(store)}</div>
+        <div class="kpi-val ${i === 0 ? 'red' : 'amber'}">${fmt(cnt[store], 0)}<small class="kpi-unit">条</small></div>
+        <div class="kpi-sub">预警数量最多的店铺</div>
+      </div>`).join('');
+      el.innerHTML = totalCard + topCards;
+      return;
+    }
     if (!state.storeData) {
       el.innerHTML = '<div class="kpi kpi-loading">正在加载店铺统计…</div>';
       return;
@@ -1172,8 +1292,14 @@
       return;
     }
 
-    state.allColumns = buildColumns();
-    state.columns = applyColPrefs(state.allColumns);
+    $('#view-products').classList.toggle('img-big', state.imgMode === 'big');
+    if (state.scope === 'lowprice') {
+      state.allColumns = buildLowColumns();
+      state.columns = applyColPrefs(state.allColumns);
+    } else {
+      state.allColumns = buildColumns();
+      state.columns = applyColPrefs(state.allColumns);
+    }
     if (state.sort && !state.columns.some((c) => c.key === state.sort.key)) state.sort = null;
     const cols = state.columns;
     const rows = applyFilters();
@@ -1205,7 +1331,10 @@
     const pageRows = rows.slice(start, start + state.pageSize);
 
     if (!pageRows.length) {
-      tbody.innerHTML = `<tr><td class="empty-cell" colspan="${cols.length || 1}" style="padding:46px;text-align:center;color:#6b7189">${state.scope === 'store' ? '该店铺当前没有已上架产品，或尚未上传该店铺的 offer_export' : '没有符合条件的产品'}</td></tr>`;
+      const emptyMsg = state.scope === 'lowprice'
+        ? (state.q ? '没有符合条件的低价预警' : '暂无低价预警：所有店铺已上架产品的在售价格均不低于最低售价R')
+        : (state.scope === 'store' ? '该店铺当前没有已上架产品，或尚未上传该店铺的 offer_export' : '没有符合条件的产品');
+      tbody.innerHTML = `<tr><td class="empty-cell" colspan="${cols.length || 1}" style="padding:46px;text-align:center;color:#6b7189">${emptyMsg}</td></tr>`;
     } else {
       tbody.innerHTML = pageRows.map((r) => '<tr>' + cols.map((c) => {
         const cls = [c.cls || '', c.sticky ? 'sticky' : ''].filter(Boolean).join(' ');
@@ -1228,10 +1357,12 @@
     // 分页条
     pager.innerHTML = `
       <div class="pager-left">
-        <span>共 <b>${fmt(total, 0)}</b> 条${(state.q || state.cargo || state.price) ? '（已筛选）' : ''}</span>
-        <span>每页</span>
+        <span>共 <b>${fmt(total, 0)}</b> 条${(state.q || (state.scope !== 'lowprice' && (state.cargo || state.price))) ? '（已筛选）' : ''}</span>
+        ${state.imgMode === 'big'
+          ? '<span>每页 <b>10</b> 条（大图模式）</span>'
+          : `<span>每页</span>
         <select class="input" id="pageSizeSel">${[20, 50, 100, 200].map((n) => `<option value="${n}" ${n === state.pageSize ? 'selected' : ''}>${n}</option>`).join('')}</select>
-        <span>条</span>
+        <span>条</span>`}
         ${state.sort ? `<span>· 排序：${esc((cols.find((c) => c.key === state.sort.key) || {}).label || '')} ${state.sort.dir > 0 ? '升序' : '降序'}</span>` : ''}
       </div>
       <div class="pager-btns">
@@ -1241,7 +1372,8 @@
         <button class="btn btn-outline btn-sm" data-page="next" ${state.page >= pages ? 'disabled' : ''}>下一页</button>
         <button class="btn btn-outline btn-sm" data-page="last" ${state.page >= pages ? 'disabled' : ''}>末页 »</button>
       </div>`;
-    $('#pageSizeSel').addEventListener('change', (e) => {
+    const pageSizeSel = $('#pageSizeSel');
+    if (pageSizeSel) pageSizeSel.addEventListener('change', (e) => {
       state.pageSize = Number(e.target.value) || 20;
       state.page = 1;
       renderProducts();
@@ -1317,6 +1449,8 @@
     $$('#scopeSeg .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.scope === scope));
     $('#storeSelect').hidden = scope !== 'store';
     $('#btnKpiCfg').hidden = scope !== 'store';
+    $('#cargoFilter').hidden = scope === 'lowprice';
+    $('#priceFilter').hidden = scope === 'lowprice';
     closePopover();
     tickHud();
     if (scope === 'store') {
@@ -1326,6 +1460,16 @@
     } else {
       renderProducts();
     }
+  }
+
+  function setImgMode(mode) {
+    state.imgMode = mode === 'big' ? 'big' : 'small';
+    state.pageSize = state.imgMode === 'big' ? 10 : 20;
+    state.page = 1;
+    lsSet(IMG_MODE_KEY, state.imgMode);
+    $$('#imgMode .img-mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.img === state.imgMode));
+    $('#view-products').classList.toggle('img-big', state.imgMode === 'big');
+    renderProducts();
   }
 
   function renderCargoFilter() {
@@ -1356,7 +1500,12 @@
     const d = new Date();
     const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
     a.href = URL.createObjectURL(blob);
-    a.download = state.scope === 'store' ? `运营中台_${storeName(state.storeNo)}已上架_${stamp}.csv` : `运营中台_全部产品_${stamp}.csv`;
+    const nameMap = {
+      store: `运营中台_${storeName(state.storeNo)}已上架_${stamp}.csv`,
+      lowprice: `运营中台_低价预警_${stamp}.csv`,
+      all: `运营中台_全部产品_${stamp}.csv`,
+    };
+    a.download = nameMap[state.scope] || nameMap.all;
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 300);
@@ -1967,6 +2116,7 @@
     });
 
     $$('#scopeSeg .seg-btn').forEach((b) => b.addEventListener('click', () => setScope(b.dataset.scope)));
+    $$('#imgMode .img-mode-btn').forEach((b) => b.addEventListener('click', () => setImgMode(b.dataset.img)));
     $('#storeSelect').addEventListener('change', (e) => { if (e.target.value) loadStore(Number(e.target.value)); });
     let searchTimer = null;
     $('#searchInput').addEventListener('input', (e) => {
@@ -2027,6 +2177,8 @@
     renderSettings();
     updateUploadsUI();
     $('#btnKpiCfg').hidden = state.scope !== 'store';
+    $$('#imgMode .img-mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.img === state.imgMode));
+    $('#view-products').classList.toggle('img-big', state.imgMode === 'big');
     renderSideAccount();
     const v = (location.hash || '#products').replace('#', '');
     if (/^tool-/.test(v) && TOOL_META[v.slice(5)]) switchView(v, true);

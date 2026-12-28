@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>跨境工作台 · Takealot利润快算 V1</title>
-<link rel="stylesheet" href="./css/style.css?v=20261226">
+<link rel="stylesheet" href="./css/style.css?v=20261228">
 <link rel="stylesheet" href="../toolbox-ui.css">
 <script src="../toolbox-auth.js" data-required="1"></script>
 </head>
@@ -33,9 +33,6 @@
       </a>
       <a class="nav-item tool-item" data-tool="clock" href="../world-clock.html" data-src="../world-clock.html?embed=1">
         <span class="nav-code">🌍</span><span class="nav-text">世界时间</span>
-      </a>
-      <a class="nav-item tool-item" data-tool="link" href="../link-converter.html" data-src="../link-converter.html?embed=1">
-        <span class="nav-code">🔗</span><span class="nav-text">链接转换</span>
       </a>
       <a class="nav-item" data-view="upload" href="#upload">
         <span class="nav-code">📤</span><span class="nav-text">上传数据</span>
@@ -83,6 +80,7 @@
         <div class="seg" id="scopeSeg">
           <button class="seg-btn active" data-scope="all">全部产品<span class="seg-cnt" id="cntAll">0</span></button>
           <button class="seg-btn" data-scope="store">店铺已上架<span class="seg-cnt" id="cntStore">0</span></button>
+          <button class="seg-btn" data-scope="lowprice">低价预警<span class="seg-cnt" id="cntLow">0</span></button>
         </div>
         <select class="input store-select" id="storeSelect" hidden></select>
         <div class="search-box">
@@ -104,6 +102,10 @@
           列设置
         </button>
         <button class="btn btn-outline" id="btnExport">导出 CSV</button>
+        <div class="img-mode" id="imgMode" role="group" aria-label="产品图片显示模式">
+          <button class="img-mode-btn active" type="button" data-img="small">小图</button>
+          <button class="img-mode-btn" type="button" data-img="big">大图</button>
+        </div>
       </div>
 
       <div class="kpis" id="kpis" hidden></div>
@@ -330,8 +332,8 @@
 <script src="./js/pako.min.js"></script>
 <script src="./js/xlsx.full.min.js"></script>
 <script src="./js/catalog-data.js"></script>
-<script src="./js/api-local.js?v=20261226"></script>
+<script src="./js/api-local.js?v=20261228"></script>
 <script src="./js/account-panel.js"></script>
-<script src="./js/app.js?v=20261226"></script>
+<script src="./js/app.js?v=20261228"></script>
 </body>
 </html>

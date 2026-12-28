@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>跨境工作台 · Takealot利润快算 V1</title>
-<link rel="stylesheet" href="./css/style.css?v=20261228">
+<link rel="stylesheet" href="./css/style.css?v=20261228b">
 <link rel="stylesheet" href="../toolbox-ui.css">
 <script src="../toolbox-auth.js" data-required="1"></script>
 </head>
@@ -170,6 +170,7 @@
           <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-tab="fees">费用参数</button>
           <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-tab="tiers">配送费档位</button>
           <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-tab="cargo">货物类型与海运价格</button>
+          <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-tab="stores">店铺管理</button>
           <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-tab="backup">数据备份</button>
           <button class="cfg-tab" type="button" role="tab" aria-selected="false" data-tab="account">账号管理</button>
         </div>
@@ -275,6 +276,27 @@
             </div>
           </div>
 
+          <!-- 店铺管理 -->
+          <div class="cfg-pane" data-pane="stores" role="tabpanel" hidden>
+            <div class="pane-head">
+              <h2>店铺管理</h2>
+              <span class="hint">店铺编号与店铺名称同步用于「上传数据」归属店铺下拉、店铺编码对照表模板列与上传校验</span>
+            </div>
+            <div class="table-scroll">
+              <table class="table store-mgmt-table" id="storeMgmtTable">
+                <thead>
+                  <tr><th>店铺编号</th><th>店铺名称</th><th>运营人员</th><th>归属部门</th><th>操作</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="cfg-actions" style="margin-top:12px">
+              <button class="btn btn-outline" id="btnAddStore" type="button">＋ 新增店铺</button>
+              <button class="btn btn-primary" id="btnSaveStores" type="button">保存店铺</button>
+              <span class="hint">保存后立即更新上传模板与校验规则；删除店铺不影响已入库的历史数据</span>
+            </div>
+          </div>
+
           <!-- 数据备份 -->
           <div class="cfg-pane" data-pane="backup" role="tabpanel" hidden>
             <div class="pane-head">
@@ -332,8 +354,8 @@
 <script src="./js/pako.min.js"></script>
 <script src="./js/xlsx.full.min.js"></script>
 <script src="./js/catalog-data.js"></script>
-<script src="./js/api-local.js?v=20261228"></script>
+<script src="./js/api-local.js?v=20261228b"></script>
 <script src="./js/account-panel.js"></script>
-<script src="./js/app.js?v=20261228"></script>
+<script src="./js/app.js?v=20261228b"></script>
 </body>
 </html>

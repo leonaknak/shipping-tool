@@ -286,20 +286,18 @@
     mask.innerHTML =
       '<div class="tba-card">' +
         '<div class="tba-head">' +
-          '<div class="tba-logo">🧰</div>' +
-          '<div><div class="tba-title">跨境工具箱</div><div class="tba-title2">' + pageName() + '</div></div>' +
+          '<div class="tba-logo">TKL</div>' +
+          '<div><div class="tba-title">TKL跨境工作台</div><div class="tba-title2">Takealot利润快算 V1</div></div>' +
         '</div>' +
-        '<div class="tba-sub">该工具需要登录后使用，请输入手机号与密码</div>' +
+        '<div class="tba-sub">请输入手机号与密码登录</div>' +
         '<div class="tba-err" id="tbaErr"></div>' +
         '<form id="tbaForm" autocomplete="off" novalidate>' +
           '<div class="tba-field"><label for="tbaPhone">手机号</label>' +
-            '<input class="tba-input" id="tbaPhone" inputmode="numeric" maxlength="11" placeholder="请输入 11 位手机号" autocomplete="username"></div>' +
+            '<input class="tba-input" id="tbaPhone" inputmode="numeric" maxlength="11" placeholder="请输入手机号" autocomplete="username"></div>' +
           '<div class="tba-field"><label for="tbaPass">密码</label>' +
             '<input class="tba-input" id="tbaPass" type="password" placeholder="请输入密码" autocomplete="current-password"></div>' +
           '<button class="tba-btn" type="submit" id="tbaBtn">登 录</button>' +
         '</form>' +
-        '<div class="tba-tip">首次使用默认管理员：手机号 <b>13000000000</b> · 密码 <b>tkl8888</b><br>' +
-          '登录后请到「账号设置」修改手机号与密码；换电脑使用时，先在管理员设备上「导出账号配置」，再到本机导入。</div>' +
       '</div>';
     host.appendChild(mask);
 

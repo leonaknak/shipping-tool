@@ -961,14 +961,24 @@
     Object.keys(maps.codes).forEach((k) => keys.add(k));
     Object.keys(DB.offers).forEach((k) => { const o = DB.offers[k]; if (o.erp_key) keys.add(o.erp_key); });
     const listedKeys = new Set();
+    const storePrices = {};
     Object.keys(DB.offers).forEach((k) => {
       const o = DB.offers[k];
       const g = offerGroup(o.status);
-      if (o.erp_key && (g === 'buyable' || g === 'notbuyable')) listedKeys.add(o.erp_key);
+      if (!o.erp_key || (g !== 'buyable' && g !== 'notbuyable')) return;
+      listedKeys.add(o.erp_key);
+      if (!storePrices[o.erp_key]) storePrices[o.erp_key] = [];
+      storePrices[o.erp_key].push({
+        store_no: o.store_no,
+        store: storeNameOf(o.store_no),
+        selling_price: o.selling_price != null ? Number(o.selling_price) : null,
+      });
     });
+    Object.keys(storePrices).forEach((k) => storePrices[k].sort((a, b) => a.store_no - b.store_no));
     return Array.from(keys).sort().map((k) => {
       const row = computeBase(k, maps, rate, fees, crates);
       row.listed = listedKeys.has(k);
+      row.store_prices = storePrices[k] || [];
       return row;
     });
   }
